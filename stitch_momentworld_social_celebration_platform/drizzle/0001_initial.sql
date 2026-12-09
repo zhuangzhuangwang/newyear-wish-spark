@@ -1,0 +1,6 @@
+CREATE TABLE calendars (id TEXT PRIMARY KEY, public_id TEXT NOT NULL UNIQUE, owner_hash TEXT NOT NULL, owner_name TEXT NOT NULL, title TEXT NOT NULL, theme_id TEXT NOT NULL, timezone TEXT NOT NULL, start_date TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE doors (id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL REFERENCES calendars(id) ON DELETE CASCADE, day_number INTEGER NOT NULL, reveal_date TEXT NOT NULL, wish_id TEXT, opened_at TEXT, UNIQUE(calendar_id, day_number));
+CREATE TABLE guests (id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL REFERENCES calendars(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(id, calendar_id));
+CREATE TABLE wishes (id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL REFERENCES calendars(id) ON DELETE CASCADE, door_id TEXT NOT NULL UNIQUE REFERENCES doors(id) ON DELETE CASCADE, guest_id TEXT NOT NULL, sender_name TEXT, anonymous INTEGER NOT NULL DEFAULT 0, message TEXT NOT NULL, sticker_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(guest_id, calendar_id) REFERENCES guests(id, calendar_id));
+CREATE INDEX wishes_calendar_guest ON wishes(calendar_id, guest_id);
+CREATE INDEX doors_calendar ON doors(calendar_id, day_number);

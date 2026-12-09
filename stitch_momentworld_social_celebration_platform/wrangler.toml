@@ -1,0 +1,42 @@
+name = "momentworld"
+main = "workers/app.ts"
+compatibility_date = "2026-12-09"
+assets = { directory = "./dist/client", binding = "ASSETS", not_found_handling = "single-page-application" }
+
+[[d1_databases]]
+binding = "DB"
+database_name = "momentworld"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "drizzle"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "momentworld-media"
+
+[vars]
+APP_ENV = "development"
+PUBLIC_ORIGIN = "http://localhost:5173"
+
+[env.staging]
+name = "momentworld-staging"
+vars = { APP_ENV = "staging", PUBLIC_ORIGIN = "https://staging.momentworld.example" }
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "momentworld-staging"
+database_id = "REPLACE_WITH_STAGING_D1_DATABASE_ID"
+migrations_dir = "drizzle"
+[[env.staging.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "momentworld-staging-media"
+
+[env.production]
+name = "momentworld"
+vars = { APP_ENV = "production", PUBLIC_ORIGIN = "https://momentworld.example" }
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "momentworld"
+database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+migrations_dir = "drizzle"
+[[env.production.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "momentworld-media"
