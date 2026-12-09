@@ -113,6 +113,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .doors-section__heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 19px; }
 .doors-section__heading h2 { margin: 6px 0 0; color: var(--parchment); font: 600 clamp(21px, 2.6vw, 27px)/1.3 'Playfair Display', serif; }
 .doors-section__heading>p { margin: 0 0 3px; color: #a99bc5; font-size: 12px; }
+.doors-section__tools { display: flex; align-items: center; gap: 12px; }
+.doors-section__tools>p { margin: 0; color: #a99bc5; font-size: 12px; }
+.doors-section__tools .mw-button { min-height: 44px; padding: 0 15px; font-size: 12px; }
 .calendar-grid-wrap { width: 100%; }
 .calendar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
 .calendar-grid>[role="listitem"] { min-width: 0; }
@@ -169,6 +172,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .revealed-note { position: relative; margin: 17px 0 0; border: 1px solid #e8bf73; border-radius: 20px; padding: 28px clamp(18px, 5vw, 36px) 20px; background: var(--parchment); color: var(--ink); box-shadow: inset 0 0 0 5px rgb(182 140 65 / 12%); }
 .revealed-note__seal { display: grid; width: 46px; height: 46px; margin: -1px auto 17px; place-items: center; border: 2px solid #d9b76e; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ae4554, #792b38 75%); color: #f7dfa8; box-shadow: 0 4px 12px rgb(84 27 37 / 24%); }
 .revealed-note__from { margin: 0; color: #6e4a50; font-size: 13px; text-align: center; }
+.revealed-note__sticker { width: max-content; min-width: 38px; min-height: 38px; display: grid; place-items: center; margin: 11px auto 0; border: 1px solid #d9b76e; border-radius: 50%; color: #792b38; background: #f6e4bd; font-size: 20px; }
 .revealed-note blockquote { margin: 21px 0; color: #30252d; font: 500 clamp(18px, 4vw, 22px)/1.65 'Playfair Display', serif; overflow-wrap: anywhere; white-space: pre-wrap; }
 .revealed-note__date { margin: 0; color: #806b68; font-size: 11px; text-align: center; }
 .reveal-confirm { display: grid; justify-items: center; text-align: center; }
@@ -185,13 +189,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .friend-page { width: min(100%, 1050px); margin: 36px auto 0; text-align: center; }
 .friend-page h1 { margin: 10px 0 7px; font-size: clamp(34px, 5vw, 48px); overflow-wrap: anywhere; }
 .friend-page__invite { margin: 0; color: #c8bddc; line-height: 1.5; }
+.friend-page__invite strong { color: var(--parchment); font-weight: 600; overflow-wrap: anywhere; }
+.friend-quota { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; }
+.friend-quota>span { color: #a99bc5; font-size: 11px; }
 .quota-pill { display: inline-flex; min-height: 38px; align-items: center; gap: 8px; margin: 18px 0 0; border: 1px solid #514477; border-radius: 999px; padding: 0 14px; color: var(--gold-light); background: #211b42; font-size: 12px; }
 .quota-pill span { color: var(--gold); }
+.quota-pill strong { font-weight: 600; }
 .friend-page .calendar-grid { margin-top: 14px; }
-.friend-actions { display: flex; justify-content: center; margin: 22px 0 10px; }
+.friend-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 22px 0 10px; }
+.friend-page__reading { margin: 12px 0 0; color: var(--gold-light); font-size: 13px; }
 .checkbox-label { display: flex !important; align-items: center; gap: 10px !important; color: #d2c7e4 !important; }
 .checkbox-label input { width: 20px; min-height: 20px; accent-color: var(--gold); }
 .wish-form .modal-actions { margin-top: 4px; }
+.wish-form__counter { justify-self: end; margin: -12px 2px 0; color: #c8bddc; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 700px) {
   .calendar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 19px; }
@@ -215,6 +225,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .doors-section { margin-top: 37px; }
   .doors-section__heading { align-items: flex-start; flex-direction: column; gap: 6px; }
   .doors-section__heading>p { margin-left: 1px; }
+  .doors-section__tools { width: 100%; justify-content: space-between; }
+  .doors-section__tools>p { font-size: 11px; }
   .calendar-grid { gap: 12px 10px; }
   .door-card__action { min-height: 155px; aspect-ratio: .68; gap: 9px; border-radius: 9px 9px 7px 7px; padding: 9px 5px; }
   .door-card__wood { inset: 5px; }

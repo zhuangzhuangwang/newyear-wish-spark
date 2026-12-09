@@ -31,8 +31,8 @@ async function createCalendar(startDate = new Date().toISOString().slice(0, 10))
 async function guestSession(calendarId, existingCookie) {
   return call(`/api/calendars/${calendarId}/guest-session`, { method: "POST", headers: { ...(existingCookie ? { cookie: existingCookie } : {}), "cf-connecting-ip": crypto.randomUUID() } });
 }
-async function sendWish(calendarId, sessionCookie, doorId, message) {
-  return call(`/api/calendars/${calendarId}/wishes`, { method: "POST", headers: { cookie: sessionCookie }, body: JSON.stringify({ doorId, senderName: "Friend", message, stickerId: "star", anonymous: false }) });
+async function sendWish(calendarId, sessionCookie, doorId, message, anonymous = false) {
+  return call(`/api/calendars/${calendarId}/wishes`, { method: "POST", headers: { cookie: sessionCookie }, body: JSON.stringify({ doorId, senderName: "Private Sender Name", message, stickerId: "star", anonymous }) });
 }
 async function main() {
   await waitForWorker();
@@ -51,6 +51,11 @@ async function main() {
   assert.equal(refreshed.status, 200);
   assert.equal((await refreshed.json()).data.reused, true);
   assert.equal((await call(`/api/calendars/${calendar.id}/guest-status`, { headers: { cookie: guestCookie } })).status, 200);
+  const invalidEmptyWish = await call(`/api/calendars/${calendar.id}/wishes`, { method: "POST", headers: { cookie: guestCookie }, body: JSON.stringify({ doorId: publicData.doors[0].id, senderName: " ", message: "No sender name", stickerId: "star", anonymous: false }) });
+  assert.equal(invalidEmptyWish.status, 400);
+  const invalidLongWish = await call(`/api/calendars/${calendar.id}/wishes`, { method: "POST", headers: { cookie: guestCookie }, body: JSON.stringify({ doorId: publicData.doors[0].id, senderName: "Friend", message: "x".repeat(201), stickerId: "star", anonymous: false }) });
+  assert.equal(invalidLongWish.status, 400);
+  assert.equal((await (await call(`/api/calendars/${calendar.id}/guest-status`, { headers: { cookie: guestCookie } })).json()).data.remaining, 3);
   const parts = guestCookie.slice(guestCookie.indexOf("=") + 1).split(".");
   const expiredCookie = `${guestCookie.slice(0, guestCookie.indexOf("=") + 1)}${parts[0]}.1.${parts[2]}`;
   assert.equal((await call(`/api/calendars/${calendar.id}/guest-status`, { headers: { cookie: expiredCookie } })).status, 401);
@@ -89,7 +94,20 @@ async function main() {
   const loserStatus = await call(`/api/calendars/${calendar.id}/guest-status`, { headers: { cookie: loser.sessionCookie } });
   assert.equal((await loserStatus.json()).data.remaining, 3);
   const publicAfterWish = await call(`/api/calendars/${calendar.id}`);
-  assert.ok(!(await publicAfterWish.text()).includes("Secret integration wish"));
+  const publicAfterWishText = await publicAfterWish.text();
+  assert.ok(!publicAfterWishText.includes("Secret integration wish"));
+  assert.ok(!publicAfterWishText.includes("Private Sender Name"));
+  assert.equal(publicAfterWish.headers.get("cache-control"), "no-store, private");
+  const ownerBeforeReveal = await call(`/api/calendars/${calendar.id}/owner`, { headers: { cookie: calendar.ownerCookie } });
+  const ownerBeforeRevealBody = (await ownerBeforeReveal.json()).data;
+  assert.equal(ownerBeforeRevealBody.doors.find(door => door.id === targetDoor.id).sender, null);
+  assert.ok(!JSON.stringify(ownerBeforeRevealBody).includes("Private Sender Name"));
+  const hiddenWish = await call(`/api/calendars/${calendar.id}/doors/${targetDoor.id}/revealed-wish`);
+  assert.equal(hiddenWish.status, 409);
+  assert.equal((await hiddenWish.json()).error.code, "not_revealed");
+  assert.equal(hiddenWish.headers.get("cache-control"), "no-store, private");
+  assert.equal((await call(`/api/calendars/${otherCalendar.id}/doors/${targetDoor.id}/revealed-wish`)).status, 404);
+  assert.equal((await call(`/api/calendars/not-a-calendar/doors/${targetDoor.id}/revealed-wish`)).status, 404);
   const earlyCalendar = await createCalendar(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const earlyData = (await (await call(`/api/calendars/${earlyCalendar.id}`)).json()).data;
   const earlyGuest = cookie(await guestSession(earlyCalendar.id));
@@ -106,6 +124,32 @@ async function main() {
   assert.equal((await revealed.json()).data.wish.message, "Reveal on schedule");
   const repeatReveal = await call(`/api/calendars/${dueCalendar.id}/doors/${todayDoor.id}/reveal`, { method: "POST", headers: { cookie: dueCalendar.ownerCookie } });
   assert.equal(repeatReveal.status, 200);
+  const sharedWishResponse = await call(`/api/calendars/${dueCalendar.id}/doors/${todayDoor.id}/revealed-wish`);
+  const sharedWish = (await sharedWishResponse.json()).data;
+  assert.equal(sharedWishResponse.status, 200);
+  assert.equal(sharedWishResponse.headers.get("cache-control"), "no-store, private");
+  assert.equal(sharedWish.doorNumber, todayDoor.day_number);
+  assert.equal(sharedWish.message, "Reveal on schedule");
+  assert.equal(sharedWish.senderName, "Private Sender Name");
+  assert.equal(sharedWish.stickerId, "star");
+  const ownerAfterReveal = (await (await call(`/api/calendars/${dueCalendar.id}/owner`, { headers: { cookie: dueCalendar.ownerCookie } })).json()).data;
+  assert.equal(ownerAfterReveal.doors.find(door => door.id === todayDoor.id).sender, "Private Sender Name");
+  assert.equal(ownerAfterReveal.doors.find(door => door.id === todayDoor.id).message, "Reveal on schedule");
+  assert.equal((await call(`/api/calendars/${otherCalendar.id}/doors/${todayDoor.id}/revealed-wish`)).status, 404);
+
+  const anonymousCalendar = await createCalendar();
+  const anonymousDoor = (await (await call(`/api/calendars/${anonymousCalendar.id}`)).json()).data.doors[0];
+  const anonymousGuest = cookie(await guestSession(anonymousCalendar.id));
+  await sendWish(anonymousCalendar.id, anonymousGuest, anonymousDoor.id, "A private anonymous wish", true);
+  const anonymousPublicBefore = await call(`/api/calendars/${anonymousCalendar.id}`);
+  const anonymousBeforeText = await anonymousPublicBefore.text();
+  assert.ok(!anonymousBeforeText.includes("Private Sender Name"));
+  assert.ok(!anonymousBeforeText.includes("A private anonymous wish"));
+  await call(`/api/calendars/${anonymousCalendar.id}/doors/${anonymousDoor.id}/reveal`, { method: "POST", headers: { cookie: anonymousCalendar.ownerCookie } });
+  const anonymousPublicAfter = await call(`/api/calendars/${anonymousCalendar.id}/doors/${anonymousDoor.id}/revealed-wish`);
+  const anonymousWish = (await anonymousPublicAfter.json()).data;
+  assert.equal(anonymousWish.senderName, "Anonymous");
+  assert.equal(anonymousWish.message, "A private anonymous wish");
 
   const quotaSession = await guestSession(calendar.id);
   const quotaCookie = cookie(quotaSession);
@@ -114,6 +158,6 @@ async function main() {
   assert.equal(attempts.filter(response => response.status === 409).length, 1);
   const status = await call(`/api/calendars/${calendar.id}/guest-status`, { headers: { cookie: quotaCookie } });
   assert.equal((await status.json()).data.remaining, 0);
-  console.log("Real local D1 integration passed: validation, 12-door initialization, guest persistence/expiry/recovery, calendar isolation, owner authorization, concurrent door claims and quota, secret redaction, and early/due/idempotent reveal.");
+  console.log("Real local D1 integration passed: validation, 12-door initialization, guest persistence/expiry/recovery, calendar isolation, owner authorization, concurrent door claims and quota, sender/message redaction before reveal, public revealed-wish access, anonymous identity, no-store headers, and early/due/idempotent reveal.");
 }
 try { await main(); } finally { server.kill("SIGTERM"); }

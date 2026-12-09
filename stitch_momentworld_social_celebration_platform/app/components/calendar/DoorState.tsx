@@ -22,7 +22,7 @@ export function DoorState({ state }: { state: DoorVisualState }) {
 
 export function DoorStateDetail({ state, revealDate, sender, mode = "owner" }: { state: DoorVisualState; revealDate: string; sender: string | null; mode?: "owner" | "friend" }) {
   if (state === "empty") return <span className="door-detail">{mode === "friend" ? "Leave a little note for the owner" : labels.empty.detail}</span>;
-  if (state === "locked") return <span className="door-detail">{sender ? `From ${sender} · ` : "A friend left a wish · "}{revealDate}</span>;
-  if (state === "ready") return <span className="door-detail">{sender ? `From ${sender} · ` : "A friend left a wish · "}{revealDate}</span>;
+  if (state === "locked") return <span className="door-detail">{mode === "owner" && sender ? `From ${sender} · ` : "A friend left a wish · "}{revealDate}</span>;
+  if (state === "ready") return <span className="door-detail">{mode === "owner" && sender ? `From ${sender} · ` : "A friend left a wish · "}{revealDate}</span>;
   return <span className="door-detail">{mode === "friend" ? "This surprise has been opened" : `Opened ${revealDate}`}</span>;
 }

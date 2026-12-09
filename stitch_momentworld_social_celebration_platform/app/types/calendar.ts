@@ -37,3 +37,7 @@ export interface RevealedWish {
   openedAt: string;
   revealDate: string;
 }
+
+export interface PublicRevealedWish extends RevealedWish {
+  doorNumber: number;
+}

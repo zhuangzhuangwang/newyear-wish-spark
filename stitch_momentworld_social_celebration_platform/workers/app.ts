@@ -10,7 +10,7 @@ interface Env {
   TURNSTILE_SECRET?: string;
 }
 
-type ApiErrorCode = "invalid_input" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
+type ApiErrorCode = "invalid_input" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, private", ...headers } });
 const ok = (data: unknown, status = 200, headers: HeadersInit = {}) => json({ data }, status, headers);
 const fail = (code: ApiErrorCode, status: number, message: string = code) => json({ error: { code, message } }, status);
@@ -106,7 +106,7 @@ export default {
       if (req.method === "GET" && publicMatch) {
         const calendar = await env.DB.prepare("SELECT public_id,owner_name,title,theme_id,timezone,start_date FROM calendars WHERE public_id=?").bind(publicMatch[1]).first<any>();
         if (!calendar) return fail("not_found", 404);
-        const doors = await env.DB.prepare("SELECT d.id,d.day_number,d.reveal_date,CASE WHEN w.id IS NULL THEN 'empty' ELSE 'filled' END contentStatus,CASE WHEN d.opened_at IS NULL THEN 'locked' ELSE 'opened' END revealStatus,CASE WHEN w.anonymous=1 THEN 'Anonymous' ELSE w.sender_name END sender,d.opened_at FROM doors d LEFT JOIN wishes w ON w.door_id=d.id WHERE d.calendar_id=(SELECT id FROM calendars WHERE public_id=?) ORDER BY d.day_number").bind(publicMatch[1]).all();
+        const doors = await env.DB.prepare("SELECT d.id,d.day_number,d.reveal_date,CASE WHEN w.id IS NULL THEN 'empty' ELSE 'filled' END contentStatus,CASE WHEN d.opened_at IS NULL THEN 'locked' ELSE 'opened' END revealStatus,CASE WHEN d.opened_at IS NULL THEN NULL WHEN w.anonymous=1 THEN 'Anonymous' ELSE w.sender_name END sender,d.opened_at FROM doors d LEFT JOIN wishes w ON w.door_id=d.id WHERE d.calendar_id=(SELECT id FROM calendars WHERE public_id=?) ORDER BY d.day_number").bind(publicMatch[1]).all();
         return ok({ calendar, doors: doors.results });
       }
 
@@ -139,6 +139,17 @@ export default {
         return ok({ guestId: gid, submitted: count?.count ?? 0, remaining: Math.max(0, 3 - (count?.count ?? 0)) });
       }
 
+      const revealedWishMatch = url.pathname.match(/^\/api\/calendars\/([a-f0-9]+)\/doors\/([^/]+)\/revealed-wish$/);
+      if (req.method === "GET" && revealedWishMatch) {
+        const [, publicId, doorId] = revealedWishMatch;
+        const calendar = await env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(publicId).first<{ id: string }>();
+        if (!calendar) return fail("not_found", 404);
+        const wish = await env.DB.prepare("SELECT d.day_number,d.opened_at,d.reveal_date,w.message,w.sender_name,w.anonymous,w.sticker_id FROM doors d JOIN wishes w ON w.door_id=d.id WHERE d.id=? AND d.calendar_id=?").bind(doorId, calendar.id).first<{ day_number: number; opened_at: string | null; reveal_date: string; message: string; sender_name: string | null; anonymous: number; sticker_id: string }>();
+        if (!wish) return fail("not_found", 404);
+        if (!wish.opened_at) return fail("not_revealed", 409, "This surprise has not been revealed yet.");
+        return ok({ doorNumber: wish.day_number, message: wish.message, senderName: wish.anonymous ? "Anonymous" : wish.sender_name ?? "Friend", stickerId: wish.sticker_id, openedAt: wish.opened_at, revealDate: wish.reveal_date });
+      }
+
       const wishMatch = url.pathname.match(/^\/api\/calendars\/([a-f0-9]+)\/wishes$/);
       if (req.method === "POST" && wishMatch) {
         const publicId = wishMatch[1];
@@ -147,7 +158,7 @@ export default {
         const gid = await guestId(req, env, publicId, calendar.id);
         if (!gid) return fail("invalid_guest", 401, "Guest session expired. Start a new guest session.");
         const body = await jsonBody<any>(req);
-        if (typeof body?.doorId !== "string" || typeof body?.message !== "string" || !body.message.trim() || body.message.length > 200 || typeof body.senderName !== "string" || body.senderName.length > 20 || !["star", "heart", "gift", "snowflake", "sparkle", "bell"].includes(body.stickerId) || typeof body.anonymous !== "boolean") return fail("invalid_input", 400);
+        if (typeof body?.doorId !== "string" || typeof body?.message !== "string" || !body.message.trim() || body.message.length > 200 || typeof body.senderName !== "string" || body.senderName.length > 20 || (body.anonymous !== true && !body.senderName.trim()) || !["star", "heart", "gift", "snowflake", "sparkle", "bell"].includes(body.stickerId) || typeof body.anonymous !== "boolean") return fail("invalid_input", 400);
         const wishId = uuid();
         let insert;
         try {
@@ -183,7 +194,7 @@ export default {
         }
         if (shareMatch) return ok({ publicId, shareUrl: `${env.PUBLIC_ORIGIN}/party/${publicId}` });
         const updatedCalendar = req.method === "PATCH" ? await ownerCalendar(env, publicId) : calendar;
-        const doors = await env.DB.prepare("SELECT d.id,d.day_number,d.reveal_date,d.opened_at,w.id AS wish_id,CASE WHEN w.anonymous=1 THEN 'Anonymous' ELSE w.sender_name END AS sender,CASE WHEN d.opened_at IS NOT NULL THEN w.message ELSE NULL END AS message,CASE WHEN d.opened_at IS NOT NULL THEN w.sticker_id ELSE NULL END AS sticker_id FROM doors d LEFT JOIN wishes w ON w.door_id=d.id WHERE d.calendar_id=? ORDER BY d.day_number").bind(calendar.id).all();
+        const doors = await env.DB.prepare("SELECT d.id,d.day_number,d.reveal_date,d.opened_at,w.id AS wish_id,CASE WHEN d.opened_at IS NULL THEN NULL WHEN w.anonymous=1 THEN 'Anonymous' ELSE w.sender_name END AS sender,CASE WHEN d.opened_at IS NOT NULL THEN w.message ELSE NULL END AS message,CASE WHEN d.opened_at IS NOT NULL THEN w.sticker_id ELSE NULL END AS sticker_id FROM doors d LEFT JOIN wishes w ON w.door_id=d.id WHERE d.calendar_id=? ORDER BY d.day_number").bind(calendar.id).all();
         return ok({ calendar: updatedCalendar, doors: doors.results, today: todayInTimeZone(new Date(), calendar.timezone) });
       }
 
