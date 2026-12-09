@@ -61,7 +61,8 @@ Visual review confirmed the existing Magical Midnight palette and layout, respon
 - Base: `phase-2.2-friend-experience` at `ab693aad00f286966c3e81cbbc3798e1ccea25b6`.
 - Work branch: `phase-2.2.1-hardening`.
 - Required commit message: `fix: harden phase 2.2 friend experience`.
-- GitHub Actions result: pending branch push; update this report with the run URL and final status after GitHub starts the workflow.
+- Implementation commit: `3ef797264b130470af70a1f37b4e452cdf6cf3c3`.
+- GitHub Actions result: [run #48266931322 passed](https://github.com/zhuangzhuangwang/newyear-wish-spark/actions/runs/48266931322) on the implementation commit. The `quality-gate` job and all 12 workflow steps completed successfully, including Playwright E2E and artifact upload.
 
 ## Known items
 
@@ -71,4 +72,4 @@ Visual review confirmed the existing Magical Midnight palette and layout, respon
 
 ## Merge readiness
 
-Local validation passed. Merge readiness remains pending the GitHub Actions run on the pushed feature branch.
+Local validation and the GitHub Actions run on the implementation commit passed. The branch is ready for review and merge; no merge was performed by this task.
