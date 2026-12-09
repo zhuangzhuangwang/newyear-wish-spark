@@ -11,7 +11,7 @@ async function createCalendar(page: Page, title = "Phase 2.2 Friend Calendar") {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /A little magic/i })).toBeVisible();
   const originalTitle = await page.title();
-  await page.getByRole("link", { name: /Create your calendar/i }).click();
+  await page.getByRole("link", { name: /Create (?:your|my) calendar/i }).first().click();
   await expect(page).toHaveURL(/\/create$/);
   await page.getByLabel("Your name").fill("Phase 2.2 Owner");
   await page.getByLabel("Calendar name").fill(title);
