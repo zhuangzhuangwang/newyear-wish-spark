@@ -1,5 +1,24 @@
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-const migration=readFileSync(new URL("../drizzle/0001_initial.sql",import.meta.url),"utf8");
-describe("D1-compatible initial schema",()=>{it("applies migration and creates expected tables/indexes",()=>{const db=new DatabaseSync(":memory:");db.exec("PRAGMA foreign_keys=ON");db.exec(migration);const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((x:any)=>x.name);expect(tables).toEqual(["calendars","doors","guests","wishes"]);const indexes=db.prepare("SELECT name FROM sqlite_master WHERE type='index'").all().map((x:any)=>x.name);expect(indexes).toContain("sqlite_autoindex_doors_1");expect(indexes).toContain("sqlite_autoindex_wishes_1");expect(indexes).toContain("wishes_calendar_guest");db.close();});it("enforces one wish per door and guest/calendar relation",()=>{const db=new DatabaseSync(":memory:");db.exec("PRAGMA foreign_keys=ON");db.exec(migration);db.exec("INSERT INTO calendars(id,public_id,owner_hash,owner_name,title,theme_id,timezone,start_date) VALUES('c','p','h','owner','title','ny','UTC','2026-12-20'); INSERT INTO guests(id,calendar_id) VALUES('g','c'); INSERT INTO doors(id,calendar_id,day_number,reveal_date) VALUES('d','c',1,'2026-12-20'); INSERT INTO wishes(id,calendar_id,door_id,guest_id,message,sticker_id) VALUES('w','c','d','g','hello','star')");expect(()=>db.exec("INSERT INTO wishes(id,calendar_id,door_id,guest_id,message,sticker_id) VALUES('w2','c','d','g','again','star')")).toThrow();expect(()=>db.exec("INSERT INTO wishes(id,calendar_id,door_id,guest_id,message,sticker_id) VALUES('w3','c','d2','missing','x','star')")).toThrow();db.close();});});
+const files = ["../drizzle/0001_initial.sql", "../drizzle/0002_guest_expiry_and_rate_limit.sql"];
+const migrations = files.map(file => readFileSync(new URL(file, import.meta.url), "utf8"));
+function migratedDb() { const db = new DatabaseSync(":memory:"); db.exec("PRAGMA foreign_keys=ON"); for (const migration of migrations) db.exec(migration); return db; }
+describe("D1 schema migrations", () => {
+  it("creates tables, indexes, session expiry, and rate limits", () => {
+    const db = migratedDb();
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(row => (row as { name: string }).name);
+    expect(tables).toEqual(["calendars", "doors", "guest_session_limits", "guests", "wishes"]);
+    const cols = db.prepare("PRAGMA table_info(guests)").all().map(row => (row as { name: string }).name);
+    expect(cols).toContain("expires_at");
+    const indexes = db.prepare("SELECT name FROM sqlite_master WHERE type='index'").all().map(row => (row as { name: string }).name);
+    expect(indexes).toContain("sqlite_autoindex_doors_2"); expect(indexes).toContain("sqlite_autoindex_wishes_2"); expect(indexes).toContain("wishes_calendar_guest");
+    db.close();
+  });
+  it("enforces one wish per door and guest/calendar relation", () => {
+    const db = migratedDb();
+    db.exec("INSERT INTO calendars(id,public_id,owner_hash,owner_name,title,theme_id,timezone,start_date) VALUES('c','p','h','owner','title','ny','UTC','2026-12-20'); INSERT INTO guests(id,calendar_id,expires_at) VALUES('g','c',datetime('now','+1 day')); INSERT INTO doors(id,calendar_id,day_number,reveal_date) VALUES('d','c',1,'2026-12-20'); INSERT INTO wishes(id,calendar_id,door_id,guest_id,message,sticker_id) VALUES('w','c','d','g','hello','star')");
+    expect(() => db.exec("INSERT INTO wishes(id,calendar_id,door_id,guest_id,message,sticker_id) VALUES('w2','c','d','g','again','star')")).toThrow();
+    expect(() => db.exec("INSERT INTO wishes(id,calendar_id,door_id,guest_id,message,sticker_id) VALUES('w3','c','d2','missing','x','star')")).toThrow(); db.close();
+  });
+});

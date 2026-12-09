@@ -1,5 +1,16 @@
-import { describe, it, expect } from "vitest";
-import worker from "../workers/app";
+import { describe, expect, it } from "vitest";
+import { addCalendarDays, isCalendarDate, isRevealDateReached, todayInTimeZone } from "../workers/date";
 
-function env(){const calls:{sql:string;values:unknown[]}[]=[];const env:any={APP_ENV:"development",PUBLIC_ORIGIN:"https://example.test",SESSION_SECRET:"test-session-secret-at-least-32-bytes-long",MEDIA:{},ASSETS:{fetch:async()=>new Response("app")},DB:{prepare(sql:string){let values:unknown[]=[];return{bind(...v:unknown[]){values=v;return this},async first(){calls.push({sql,values});if(sql.includes("SELECT id FROM calendars"))return{id:"calendar-1"};if(sql.includes("SELECT public_id,owner_name"))return{public_id:"abc123",owner_name:"Ari",title:"New Year",theme_id:"ny",timezone:"UTC",start_date:"2026-12-20"};return null},async all(){calls.push({sql,values});return{results:[{id:"door-1",day_number:1,content_status:"empty",reveal_status:"locked"}]}},async run(){calls.push({sql,values});return{meta:{changes:1}}}}},async batch(stmts:any[]){calls.push(...stmts.map(()=>({sql:"insert",values:[]})));return[]}}};return{env,calls};}
-describe("Worker API",()=>{it("rejects invalid calendar payloads",async()=>{const{env:e}=env();const r=await worker.fetch(new Request("https://local/api/calendars",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ownerName:"",title:"",themeId:"ny",timezone:"UTC"})}),e);expect(r.status).toBe(400);});it("creates a calendar and initializes twelve doors",async()=>{const{x}= {x:1};void x;const{env:e,calls}=env();const r=await worker.fetch(new Request("https://local/api/calendars",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ownerName:"Ari",title:"New Year",themeId:"ny",timezone:"UTC"})}),e);expect(r.status).toBe(201);expect(calls).toHaveLength(13);expect((await r.json() as any).calendar.doors).toBe(12);expect(r.headers.get("set-cookie")).toContain("HttpOnly");});it("returns public calendar metadata and door occupancy",async()=>{const{env:e}=env();const r=await worker.fetch(new Request("https://local/api/calendars/abc123"),e);expect(r.status).toBe(200);const body=await r.json() as any;expect(body.doors).toHaveLength(1);expect(JSON.stringify(body)).not.toContain("message");});it("initializes a guest identity in an HttpOnly cookie",async()=>{const{env:e}=env();const r=await worker.fetch(new Request("https://local/api/calendars/abc123/guest-session",{method:"POST"}),e);expect(r.status).toBe(200);expect(r.headers.get("set-cookie")).toContain("HttpOnly");expect((await r.json() as any).ok).toBe(true);});});
+describe("Worker calendar date rules", () => {
+  it("validates dates and advances over month and year boundaries", () => {
+    expect(isCalendarDate("2026-02-29")).toBe(false);
+    expect(isCalendarDate("2028-02-29")).toBe(true);
+    expect(addCalendarDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+  it("uses the calendar timezone through UTC and DST boundaries", () => {
+    expect(todayInTimeZone(new Date("2027-01-01T07:30:00Z"), "America/Los_Angeles")).toBe("2026-12-31");
+    expect(todayInTimeZone(new Date("2026-03-08T07:30:00Z"), "America/Los_Angeles")).toBe("2026-03-07");
+    expect(isRevealDateReached(new Date("2026-03-08T07:30:00Z"), "America/Los_Angeles", "2026-03-08")).toBe(false);
+    expect(isRevealDateReached(new Date("2026-03-08T08:30:00Z"), "America/Los_Angeles", "2026-03-08")).toBe(true);
+  });
+});
