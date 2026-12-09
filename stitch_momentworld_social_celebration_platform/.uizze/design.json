@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T18:30:00+08:00",
+  "title": "Design System: MomentWorld",
+  "extensions": {
+    "shadows": [
+      { "name": "door-depth", "value": "inset 0 0 0 4px rgb(23 12 23 / 22%), 0 8px 20px rgb(0 0 0 / 17%)", "purpose": "Give the burgundy calendar door framed wood depth." },
+      { "name": "golden-ready-glow", "value": "0 0 23px rgb(232 191 115 / 28%)", "purpose": "Signal that a door is ready to open." },
+      { "name": "modal-depth", "value": "0 24px 70px rgb(0 0 0 / 48%), 0 0 24px rgb(232 191 115 / 8%)", "purpose": "Lift the modal above its dimmed night-sky context." }
+    ],
+    "motion": [
+      { "name": "door-hinge", "value": "transform 220ms cubic-bezier(.2, 0, 0, 1); rotateY(-104deg)", "purpose": "Open one framed door leaf around its CSS hinge." },
+      { "name": "envelope-rise", "value": "300ms cubic-bezier(.18,.72,.24,1)", "purpose": "Move the separate envelope up and aside after the door opens." },
+      { "name": "wish-unfold", "value": "250ms cubic-bezier(.2,0,0,1)", "purpose": "Unfold the parchment card before revealing sender and message." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "520px" },
+      { "name": "compact-layout", "value": "700px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Gold Action",
+      "kind": "button",
+      "refersTo": "button-gold",
+      "description": "Primary celebratory action with a warm gold surface.",
+      "html": "<button class=\"ds-btn-gold\">Open today’s surprise</button>",
+      "css": ".ds-btn-gold { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; padding: 0 23px; background: #e8bf73; color: #10152f; font: 600 14px Inter, sans-serif; cursor: pointer; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease; box-shadow: 0 7px 24px rgb(232 191 115 / 17%); } .ds-btn-gold:hover { transform: translateY(-1px); background: #f7dfa8; box-shadow: 0 8px 28px rgb(232 191 115 / 28%); } .ds-btn-gold:focus-visible { outline: 3px solid #f7dfa8; outline-offset: 3px; }"
+    },
+    {
+      "name": "Wish Paper",
+      "kind": "card",
+      "description": "Parchment keepsake card carrying the sender, sticker, wish, and opened date.",
+      "html": "<article class=\"ds-wish-card\"><div class=\"ds-wax\">✦</div><p class=\"ds-sender\">A little note from <strong>A friend</strong></p><blockquote>A wish carried through a midnight snowfall.</blockquote><p class=\"ds-date\">Opened on 2026-12-09</p></article>",
+      "css": ".ds-wish-card { margin: 0; border: 1px solid #e8bf73; border-radius: 20px; padding: 28px 24px 20px; background: #fff1d8; color: #2a1e24; box-shadow: inset 0 0 0 5px rgb(182 140 65 / 12%); } .ds-wax { display: grid; width: 46px; height: 46px; margin: 0 auto 17px; place-items: center; border: 2px solid #d9b76e; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ae4554, #792b38 75%); color: #f7dfa8; box-shadow: 0 4px 12px rgb(84 27 37 / 24%); } .ds-sender, .ds-date { text-align: center; font: 13px Inter, sans-serif; color: #6e4a50; } .ds-wish-card blockquote { margin: 21px 0; color: #30252d; font: 500 clamp(18px, 4vw, 22px)/1.65 'Playfair Display', Georgia, serif; overflow-wrap: anywhere; white-space: pre-wrap; } .ds-date { margin: 0; color: #806b68; font-size: 11px; }"
+    },
+    {
+      "name": "Magical Door",
+      "kind": "custom",
+      "description": "Burgundy plank door with gold hardware and a restrained luminous ready state.",
+      "html": "<div class=\"ds-door\"><span class=\"ds-number\">01</span><span class=\"ds-handle\"></span></div>",
+      "css": ".ds-door { position: relative; display: grid; width: 110px; height: 156px; place-items: center; border: 1px solid #b88e55; border-radius: 12px 12px 8px 8px; background: repeating-linear-gradient(0deg, transparent 0 22%, rgb(30 10 22 / 15%) 22.5% 23.2%, transparent 24% 36%), linear-gradient(115deg, #792b38, #68232f 40%, #541b25); color: #fff1d8; box-shadow: inset 0 0 0 4px rgb(23 12 23 / 22%), 0 8px 20px rgb(0 0 0 / 17%); } .ds-number { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid #e9c47e; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #ffedbd, #d7ac61 70%, #a87a3e); color: #391923; font: 700 19px 'Playfair Display', Georgia, serif; } .ds-handle { position: absolute; top: 51%; right: 12px; width: 8px; height: 8px; border: 1px solid #f3d493; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff0c7, #bb8944 72%); box-shadow: 0 0 7px rgb(232 191 115 / 40%); } .ds-door:hover { box-shadow: inset 0 0 0 4px rgb(23 12 23 / 22%), 0 0 24px rgb(232 191 115 / 28%), 0 13px 26px rgb(0 0 0 / 24%); } .ds-door:focus-visible { outline: 3px solid #f7dfa8; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Magical Midnight",
+    "overview": "MomentWorld treats a celebration calendar as a quiet night ritual. Midnight blue and deep purple create the dark sky; a burgundy door, champagne-gold hardware, and warm light make each reveal feel discovered rather than announced. Playfair Display gives wishes a keepsake quality, while Inter keeps controls and supporting details clear. The visual world stays consistent from the twelve-door calendar into the owner’s wish reveal. The modal frames one door and its separate envelope above an ivory note. The reveal sequence makes the wish legible in a human order: door, glow, envelope and broken seal, unfolding note, sender, then message. On reduced-motion systems, the completed wish is shown directly.",
+    "keyCharacteristics": ["Night-sky blue and purple surfaces with restrained star-like glints.", "Redwood-burgundy doors and champagne-gold light and hardware.", "Warm ivory/parchment paper against a dark modal.", "Storybook display type paired with practical sans-serif controls."],
+    "rules": [
+      { "name": "The Warmth Is the Signal Rule", "body": "Keep gold and parchment concentrated around meaningful actions, door hardware, and the wish itself so they remain luminous against the night palette.", "section": "colors" },
+      { "name": "The Keepsake Type Rule", "body": "Use Playfair Display for titles and wish copy; reserve Inter for interface information and controls.", "section": "typography" },
+      { "name": "The Viewport Keepsake Rule", "body": "Keep both the separate envelope and the full wish card within the mobile viewport; long wish copy may grow and scroll within the modal, but must remain readable.", "section": "layout" }
+    ],
+    "dos": ["Do preserve the midnight blue, deep purple, burgundy, champagne-gold, and warm parchment identity.", "Do keep the door, envelope, wax seal, and wish card visually distinct in the reveal.", "Do show the sender before the message and expose the final wish for reduced-motion preferences.", "Do retain visible keyboard focus and touch targets of at least 44px.", "Do let long wishes wrap inside the parchment card on mobile."],
+    "donts": ["Don't replace the established palette or Playfair Display and Inter pairing with a generic light theme.", "Don't combine the envelope and wish card into one object or reveal the message before the sender.", "Don't use motion as the only way to access the wish; reduced-motion users must reach the same final content."]
+  }
+}

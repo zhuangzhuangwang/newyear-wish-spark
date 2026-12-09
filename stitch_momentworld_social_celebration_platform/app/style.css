@@ -175,6 +175,47 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .revealed-note__sticker { width: max-content; min-width: 38px; min-height: 38px; display: grid; place-items: center; margin: 11px auto 0; border: 1px solid #d9b76e; border-radius: 50%; color: #792b38; background: #f6e4bd; font-size: 20px; }
 .revealed-note blockquote { margin: 21px 0; color: #30252d; font: 500 clamp(18px, 4vw, 22px)/1.65 'Playfair Display', serif; overflow-wrap: anywhere; white-space: pre-wrap; }
 .revealed-note__date { margin: 0; color: #806b68; font-size: 11px; text-align: center; }
+.magical-reveal { display: grid; justify-items: stretch; }
+.magical-reveal__scene { position: relative; display: grid; min-height: 188px; place-items: center; isolation: isolate; overflow: hidden; }
+.magical-reveal__scene::before { position: absolute; z-index: -1; inset: 18px 8%; border-radius: 50%; background: radial-gradient(ellipse, rgb(8 7 24 / 84%), transparent 68%); content: ""; }
+.magical-reveal__light { position: absolute; z-index: -1; inset: 18% 10%; border-radius: 50%; background: radial-gradient(ellipse, rgb(255 211 128 / 58%), rgb(232 191 115 / 22%) 30%, transparent 70%); opacity: 0; transform: scale(.45); transition: opacity 200ms ease-out, transform 200ms cubic-bezier(.2, 0, 0, 1); }
+.magical-reveal--golden-glow .magical-reveal__light, .magical-reveal--envelope-exiting .magical-reveal__light, .magical-reveal--wax-seal-opening .magical-reveal__light, .magical-reveal--card-unfolding .magical-reveal__light, .magical-reveal--sender-revealing .magical-reveal__light, .magical-reveal--message-revealing .magical-reveal__light, .magical-reveal--completed .magical-reveal__light, .magical-reveal--skipped .magical-reveal__light { opacity: .85; transform: scale(1); }
+.reveal-door { position: relative; width: 122px; height: 172px; perspective: 760px; }
+.reveal-door__frame { position: absolute; inset: 4px 8px; border: 5px solid #b68c41; border-radius: 8px 8px 4px 4px; background: linear-gradient(90deg,#311521,#6e2938 50%,#351823); box-shadow: 0 10px 26px rgb(0 0 0 / 46%), inset 0 0 0 2px rgb(255 224 156 / 34%); }
+.reveal-door__depth { position: absolute; inset: 7px; border-radius: 3px; background: radial-gradient(ellipse at center, #f2c976 0, #9d6c40 28%, #251126 78%); opacity: 0; transition: opacity 360ms ease; }
+.reveal-door__leaf { position: absolute; z-index: 2; inset: 7px; display: grid; justify-items: center; align-content: start; border: 1px solid #d0a85d; border-radius: 3px; background: linear-gradient(100deg,#8c3948 0%,#6d2636 45%,#4f1c2a 100%); box-shadow: inset 0 0 0 4px rgb(38 15 24 / 32%), inset 5px 0 7px rgb(255 219 157 / 13%); transform-origin: left center; transform-style: preserve-3d; transition: transform 420ms cubic-bezier(.2,0,0,1), box-shadow 420ms ease; backface-visibility: visible; }
+.reveal-door__number { display: grid; width: 39px; height: 39px; margin-top: 16px; place-items: center; border: 2px solid #e8bf73; border-radius: 50%; background: radial-gradient(circle at 35% 30%,#fff1c6,#c09149 72%,#8b6339); color: #422335; font: 700 16px/1 'Playfair Display',serif; box-shadow: 0 2px 6px rgb(0 0 0 / 42%); }
+.reveal-door__panel { width: 70%; height: 28px; margin-top: 12px; border: 1px solid rgb(219 171 106 / 36%); border-radius: 3px; box-shadow: inset 0 0 0 2px rgb(37 12 22 / 25%); }
+.reveal-door__panel--bottom { height: 31px; margin-top: 8px; }
+.reveal-door__knob { position: absolute; top: 55%; right: 8px; width: 9px; height: 9px; border: 1px solid #ffe4a1; border-radius: 50%; background: radial-gradient(circle at 35% 30%,#fff3c8,#b27d3c 72%); box-shadow: 0 1px 4px #180b18; }
+.reveal-door__hinge { position: absolute; z-index: 3; left: 10px; width: 8px; height: 19px; border: 1px solid #f3d38c; border-radius: 2px; background: linear-gradient(90deg,#a97839,#f3d38c,#8a5b32); box-shadow: 0 1px 4px rgb(0 0 0 / 65%); }
+.reveal-door__hinge--top { top: 22px; }
+.reveal-door__hinge--bottom { bottom: 22px; }
+.magical-reveal--door-shaking .reveal-door { animation: reveal-door-rattle 180ms ease-in-out both; }
+.magical-reveal--door-opening .reveal-door__leaf, .magical-reveal--golden-glow .reveal-door__leaf, .magical-reveal--envelope-exiting .reveal-door__leaf, .magical-reveal--wax-seal-opening .reveal-door__leaf, .magical-reveal--card-unfolding .reveal-door__leaf, .magical-reveal--sender-revealing .reveal-door__leaf, .magical-reveal--message-revealing .reveal-door__leaf, .magical-reveal--completed .reveal-door__leaf, .magical-reveal--skipped .reveal-door__leaf { transform: rotateY(-104deg); box-shadow: inset -8px 0 10px rgb(9 7 19 / 52%); }
+.magical-reveal--golden-glow .reveal-door__depth, .magical-reveal--envelope-exiting .reveal-door__depth, .magical-reveal--wax-seal-opening .reveal-door__depth, .magical-reveal--card-unfolding .reveal-door__depth, .magical-reveal--sender-revealing .reveal-door__depth, .magical-reveal--message-revealing .reveal-door__depth, .magical-reveal--completed .reveal-door__depth, .magical-reveal--skipped .reveal-door__depth { opacity: .88; }
+.reveal-envelope { position: absolute; z-index: 4; top: 44px; left: calc(50% + 8px); width: 102px; height: 68px; border: 1px solid #f0d89a; border-radius: 4px; background: linear-gradient(145deg,#fff6df,#e8c995); box-shadow: 0 10px 28px rgb(0 0 0 / 38%), inset 0 0 0 3px rgb(139 94 52 / 12%); opacity: 0; transform: translate(-50%,35px) scale(.52) rotate(-9deg); transition: left 200ms ease-out, top 200ms ease-out, transform 200ms ease-out; }
+.magical-reveal--envelope-exiting .reveal-envelope { animation: envelope-rise 300ms cubic-bezier(.18,.72,.24,1) forwards; }
+.magical-reveal--wax-seal-opening .reveal-envelope, .magical-reveal--card-unfolding .reveal-envelope, .magical-reveal--sender-revealing .reveal-envelope, .magical-reveal--message-revealing .reveal-envelope, .magical-reveal--completed .reveal-envelope, .magical-reveal--skipped .reveal-envelope { top: 18px; left: calc(50% + 132px); opacity: 1; transform: translate(-50%,0) scale(.82) rotate(6deg); }
+.reveal-envelope__flap { position: absolute; top: -1px; left: 8px; width: 0; height: 0; border-right: 42px solid transparent; border-bottom: 28px solid #e6c18a; border-left: 42px solid transparent; filter: drop-shadow(0 1px 1px rgb(94 58 34 / 38%)); transform: rotateX(0); transform-origin: top center; }
+.reveal-envelope__seal { position: absolute; z-index: 2; top: 24px; left: 37px; width: 28px; height: 28px; overflow: visible; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 28%)); }
+.reveal-envelope__seal circle { fill: #9e3d49; stroke: #f1d08c; stroke-width: 1.5; }
+.reveal-envelope__seal path { fill: #f6dda4; stroke: #f6dda4; stroke-width: .5; transition: transform 180ms ease, opacity 180ms ease; transform-origin: center; }
+.reveal-envelope__seal .reveal-envelope__crack { fill: none; stroke: #f8e3b2; stroke-width: 1.6; stroke-linecap: round; opacity: 0; }
+.magical-reveal--wax-seal-opening .reveal-envelope__heart, .magical-reveal--card-unfolding .reveal-envelope__heart, .magical-reveal--sender-revealing .reveal-envelope__heart, .magical-reveal--message-revealing .reveal-envelope__heart, .magical-reveal--completed .reveal-envelope__heart, .magical-reveal--skipped .reveal-envelope__heart { opacity: 0; transform: scale(1.9) rotate(22deg); }
+.magical-reveal--wax-seal-opening .reveal-envelope__crack, .magical-reveal--card-unfolding .reveal-envelope__crack, .magical-reveal--sender-revealing .reveal-envelope__crack, .magical-reveal--message-revealing .reveal-envelope__crack, .magical-reveal--completed .reveal-envelope__crack, .magical-reveal--skipped .reveal-envelope__crack { opacity: 1; }
+.magical-reveal--wax-seal-opening .reveal-envelope__seal circle, .magical-reveal--card-unfolding .reveal-envelope__seal circle, .magical-reveal--sender-revealing .reveal-envelope__seal circle, .magical-reveal--message-revealing .reveal-envelope__seal circle, .magical-reveal--completed .reveal-envelope__seal circle, .magical-reveal--skipped .reveal-envelope__seal circle { transform: rotate(-11deg) scale(.88); }
+.magical-reveal__card-shell { display: grid; grid-template-rows: 0fr; margin-top: 0; transition: grid-template-rows 250ms cubic-bezier(.2,0,0,1), margin-top 250ms ease-out; }
+.magical-reveal__card-shell.is-visible { grid-template-rows: 1fr; margin-top: 14px; }
+.magical-reveal__card { min-height: 0; overflow: hidden; margin: 0; opacity: 0; transform: perspective(740px) rotateX(-68deg) scaleY(.72); transform-origin: center top; clip-path: inset(0 0 100% 0 round 20px); transition: transform 250ms cubic-bezier(.2,0,0,1), clip-path 250ms ease, opacity 250ms ease; }
+.magical-reveal__card.is-visible { opacity: 1; transform: perspective(740px) rotateX(0) scaleY(1); clip-path: inset(0 0 0 0 round 20px); }
+.magical-reveal__card .revealed-note__from, .magical-reveal__card blockquote { opacity: 0; transform: translateY(6px); transition: opacity 160ms ease, transform 160ms ease; }
+.magical-reveal__card .revealed-note__from.is-visible, .magical-reveal__card blockquote.is-visible { opacity: 1; transform: translateY(0); }
+.magical-reveal__status { min-height: 20px; margin: 0 0 10px; color: #ead7ad; font-size: 12px; line-height: 1.5; text-align: center; }
+.magical-reveal__actions { margin-top: 18px; }
+.magical-reveal--skipped *, .magical-reveal--skipped *::before, .magical-reveal--skipped *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
+@keyframes reveal-door-rattle { 0%,100% { transform: translateX(0) rotate(0); } 28% { transform: translateX(-3px) rotate(-1.2deg); } 66% { transform: translateX(3px) rotate(1.2deg); } }
+@keyframes envelope-rise { 0% { opacity: 0; transform: translate(-50%,35px) scale(.52) rotate(-9deg); } 72% { opacity: 1; transform: translate(-50%,-32px) scale(1.06) rotate(4deg); } 100% { opacity: 1; transform: translate(-50%,-23px) scale(1) rotate(0); } }
 .reveal-confirm { display: grid; justify-items: center; text-align: center; }
 .reveal-confirm__door { display: grid; width: 72px; height: 90px; place-items: center; border: 2px solid #d6af68; border-radius: 9px; background: repeating-linear-gradient(0deg, transparent 0 20%, rgb(30 10 22 / 18%) 21% 22%, transparent 23% 37%), linear-gradient(140deg, #8b3444, #541b25); color: var(--gold-light); font: 700 27px 'Playfair Display', serif; box-shadow: inset 0 0 0 5px rgb(24 11 19 / 22%); }
 .reveal-confirm p { color: #d0c6e2; line-height: 1.6; }
@@ -260,6 +301,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .share-link-row .mw-button { width: 100%; }
   .modal-actions { justify-content: stretch; }
   .modal-actions .mw-button { flex: 1 1 auto; }
+  .magical-reveal__scene { min-height: 158px; }
+  .reveal-door { transform: scale(.88); }
+  .reveal-envelope { transform-origin: center; }
+  .magical-reveal--wax-seal-opening .reveal-envelope, .magical-reveal--card-unfolding .reveal-envelope, .magical-reveal--sender-revealing .reveal-envelope, .magical-reveal--message-revealing .reveal-envelope, .magical-reveal--completed .reveal-envelope, .magical-reveal--skipped .reveal-envelope { left: calc(50% + clamp(82px, 28vw, 110px)); width: 82px; height: 56px; }
+  .magical-reveal__card { padding-right: 16px; padding-left: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
