@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
 
 const utcToday = () => new Date().toISOString().slice(0, 10);
 const api = (page: Page, path: string, init?: RequestInit) => page.evaluate(async ({ path, init }) => {
@@ -41,7 +42,7 @@ async function openParty(browser: Browser, publicId: string, viewport = { width:
   const context = await browser.newContext({ viewport, timezoneId: "UTC" });
   const page = await context.newPage();
   await page.goto(`/party/${publicId}`);
-  await expect(page.getByRole("heading", { name: /Phase 2\.2/ })).toBeVisible();
+  await expect(page.locator("main h1")).toBeVisible();
   await expect(page.getByText("3 wishes left")).toBeVisible();
   await expect(page.getByText("Shared browser identity limit")).toBeVisible();
   await expect(page.locator(".door-card")).toHaveCount(12);
@@ -61,6 +62,21 @@ async function fillWish(page: Page, doorNumber: number, message: string, anonymo
   await page.getByLabel("Choose a sticker").selectOption("heart");
   if (anonymous) await page.getByLabel("Hide my name").check();
   return page.getByRole("button", { name: "Send surprise" });
+}
+
+async function prepareReadyDoor(page: Page, browser: Browser, title: string, message: string) {
+  const { publicId } = await createCalendar(page, title);
+  const guest = await openParty(browser, publicId);
+  const submit = await fillWish(guest.page, 1, message);
+  await submit.click();
+  await expect(guest.page.getByText("Your surprise is hidden!")).toBeVisible();
+  await page.getByRole("button", { name: "Refresh calendar" }).click();
+  const action = page.locator('.door-card[data-door-number="1"] .door-card__action');
+  await expect(action).toBeEnabled();
+  await action.click();
+  const confirmation = page.getByRole("dialog", { name: "Ready to open this door?" });
+  await expect(confirmation).toBeVisible();
+  return { publicId, guest, action, confirmation };
 }
 
 test("friend submits, owner refreshes and reveals, friends read shared wish, metadata restores", async ({ page, browser }) => {
@@ -414,6 +430,8 @@ test("owner title, share copy, keyboard reveal confirmation, and reduced motion 
   await readyDoor.press("Enter");
   await page.getByRole("dialog", { name: "Ready to open this door?" }).getByRole("button", { name: "Open door" }).click();
   await expect(page.getByRole("dialog", { name: "A wish for door 1" })).toContainText("An owner-control regression wish.");
+  await expect(page.getByTestId("magical-reveal")).toHaveAttribute("data-reveal-phase", "skipped");
+  await expect(page.getByRole("button", { name: "Skip animation" })).toHaveCount(0);
   await page.getByRole("dialog", { name: "A wish for door 1" }).getByRole("button", { name: "Close dialog" }).click();
 
   await page.getByText("Edit calendar name", { exact: true }).click();
@@ -431,4 +449,163 @@ test("owner title, share copy, keyboard reveal confirmation, and reduced motion 
   await expect(shareDialog.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shareUrl);
   await guest.context.close();
+});
+
+test("owner first reveal waits for D1 success, plays every stage, and rereads without another reveal request", async ({ page, browser }) => {
+  await page.clock.install({ time: new Date() });
+  const { publicId } = await createCalendar(page, "Phase 2.3 Magical Reveal");
+  const guest = await openParty(browser, publicId);
+  const submit = await fillWish(guest.page, 1, "A wish carried through a midnight snowfall.");
+  await submit.click();
+  await expect(guest.page.getByText("Your surprise is hidden!")).toBeVisible();
+  await page.getByRole("button", { name: "Refresh calendar" }).click();
+  const action = page.locator('.door-card[data-door-number="1"] .door-card__action');
+  await expect(action).toBeEnabled();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mkdir("e2e/artifacts/phase-2-3", { recursive: true });
+  await page.screenshot({ path: "e2e/artifacts/phase-2-3/00-calendar-door-closed-desktop-1440.png" });
+  await action.click();
+  let revealPostCount = 0;
+  page.on("request", request => { if (request.method() === "POST" && request.url().endsWith("/reveal")) revealPostCount += 1; });
+
+  const stages = [
+    ["door-shaking", 180],
+    ["door-opening", 420],
+    ["golden-glow", 200],
+    ["envelope-exiting", 300],
+    ["wax-seal-opening", 200],
+    ["card-unfolding", 250],
+    ["sender-revealing", 100],
+    ["message-revealing", 150],
+    ["completed", 0],
+  ] as const;
+  let releaseReveal!: () => void;
+  let sawRevealRequest!: () => void;
+  const requestSeen = new Promise<void>(resolve => { sawRevealRequest = resolve; });
+  const release = new Promise<void>(resolve => { releaseReveal = resolve; });
+  const revealRoute = /\/api\/calendars\/[a-f0-9]+\/doors\/[^/]+\/reveal$/;
+  await page.route(revealRoute, async route => { sawRevealRequest(); await release; await route.continue(); });
+  const opening = page.getByRole("dialog", { name: "Ready to open this door?" }).getByRole("button", { name: "Open door" }).click();
+  await requestSeen;
+  await expect(page.getByTestId("magical-reveal")).toHaveCount(0);
+  // Move the fake clock to the current real instant while the Worker response is
+  // still held. The reveal animation has not mounted yet, so every phase can be
+  // advanced deterministically after the server grants the reveal.
+  await page.clock.pauseAt(new Date());
+  releaseReveal();
+  await opening;
+  await page.unroute(revealRoute);
+
+  const requests: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes(`/api/calendars/${publicId}/doors/`) && /\/(reveal|revealed-wish)$/.test(new URL(request.url()).pathname)) requests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  const reveal = page.getByTestId("magical-reveal");
+  const dialog = page.getByRole("dialog", { name: "A wish for door 1" });
+  let elapsed = 0;
+  for (const [phase, duration] of stages) {
+    await expect(reveal).toHaveAttribute("data-reveal-phase", phase, { timeout: 5000 });
+    if (phase === "completed") await expect(dialog).toContainText("A wish carried through a midnight snowfall.");
+    const captures: Partial<Record<typeof phase, string[]>> = {
+      "door-shaking": ["01-door-closed-desktop-1440.png"],
+      "door-opening": ["02-door-open-desktop-1440.png"],
+      "golden-glow": ["03-golden-light-desktop-1440.png"],
+      "wax-seal-opening": ["04-envelope-flight-desktop-1440.png"],
+      "card-unfolding": ["05-wax-seal-open-desktop-1440.png"],
+      "sender-revealing": ["06-card-unfold-desktop-1440.png", "07-sender-reveal-desktop-1440.png"],
+      "message-revealing": ["08-message-reveal-desktop-1440.png"],
+      completed: ["09-full-wish-desktop-1440.png"],
+    };
+    for (const filename of captures[phase] ?? []) await page.screenshot({ path: `e2e/artifacts/phase-2-3/${filename}` });
+    if (duration) { await page.clock.runFor(duration); elapsed += duration; }
+  }
+  expect(elapsed).toBe(1800);
+  expect(revealPostCount).toBe(1);
+  await dialog.getByRole("button", { name: "Close dialog" }).click();
+  await action.click();
+  await expect(page.getByRole("dialog", { name: "A wish for door 1" })).toContainText("A wish carried through a midnight snowfall.");
+  expect(requests.filter(request => request.startsWith("POST ") && request.endsWith("/reveal"))).toHaveLength(0);
+  expect(requests.filter(request => request.startsWith("GET ") && request.endsWith("/revealed-wish")).length).toBeGreaterThanOrEqual(1);
+
+  const friendRequests: string[] = [];
+  guest.page.on("request", request => {
+    if (request.url().includes(`/api/calendars/${publicId}/doors/`)) friendRequests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  await guest.page.reload();
+  await guest.page.locator('.door-card[data-door-number="1"] .door-card__action').click();
+  await expect(guest.page.getByRole("dialog", { name: "A wish for door 1" })).toContainText("A wish carried through a midnight snowfall.");
+  expect(friendRequests.some(request => request.startsWith("GET ") && request.endsWith("/revealed-wish"))).toBe(true);
+  expect(friendRequests.some(request => request.startsWith("POST ") && request.endsWith("/reveal"))).toBe(false);
+  await guest.context.close();
+});
+
+test("skip ends the reveal immediately with the complete wish card and no extra API call", async ({ page, browser }) => {
+  const requests: string[] = [];
+  page.on("request", request => { if (request.url().endsWith("/reveal")) requests.push(request.method()); });
+  const { confirmation } = await prepareReadyDoor(page, browser, "Phase 2.3 Skip", "A full wish after skipping the flourish.");
+  await confirmation.getByRole("button", { name: "Open door" }).click();
+  const reveal = page.getByTestId("magical-reveal");
+  await expect(reveal).toBeVisible();
+  await page.getByRole("button", { name: "Skip animation" }).click();
+  await expect(reveal).toHaveAttribute("data-reveal-phase", "skipped");
+  await expect(reveal.locator("blockquote")).toBeVisible();
+  await expect(reveal.locator("blockquote")).toHaveText("A full wish after skipping the flourish.");
+  await expect(page.getByRole("button", { name: "Skip animation" })).toHaveCount(0);
+  expect(requests).toEqual(["POST"]);
+});
+
+test("failed reveal shows no success animation and can retry through the real Worker", async ({ page, browser }) => {
+  const { confirmation } = await prepareReadyDoor(page, browser, "Phase 2.3 Retry", "A wish available after retrying.");
+  let failFirst = true;
+  const route = /\/api\/calendars\/[a-f0-9]+\/doors\/[^/]+\/reveal$/;
+  await page.route(route, async requestRoute => {
+    if (failFirst) {
+      failFirst = false;
+      await requestRoute.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: { code: "temporary_error", message: "Try again." } }) });
+      return;
+    }
+    await requestRoute.continue();
+  });
+  const dialog = confirmation;
+  await dialog.getByRole("button", { name: "Open door" }).click();
+  await expect(page.getByRole("alert")).toContainText("Try again.");
+  await expect(page.getByTestId("magical-reveal")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  const retry = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/reveal"));
+  await dialog.getByRole("button", { name: "Open door" }).click();
+  expect((await retry).status()).toBe(200);
+  await page.unroute(route);
+  await expect(page.getByTestId("magical-reveal")).toBeVisible();
+  await expect(page.getByTestId("magical-reveal")).toHaveAttribute("data-reveal-phase", "door-shaking");
+});
+
+test("mobile reveal completes within the viewport and reduced motion skips the sequence", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { guest, confirmation } = await prepareReadyDoor(page, browser, "Phase 2.3 Mobile", "A long and tender wish that should remain readable on a small screen without being clipped.");
+  await confirmation.getByRole("button", { name: "Open door" }).click();
+  const reveal = page.getByTestId("magical-reveal");
+  await expect(reveal).toHaveAttribute("data-reveal-phase", "door-shaking");
+  await expect(reveal).toHaveAttribute("data-reveal-phase", "completed", { timeout: 5000 });
+  const bounds = await page.getByRole("dialog", { name: "A wish for door 1" }).boundingBox();
+  expect(bounds).toBeTruthy();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: "e2e/artifacts/phase-2-3/09-full-wish-mobile-390.png" });
+
+  await page.getByRole("button", { name: "Close dialog" }).click();
+  await guest.context.close();
+  await createCalendar(page, "Phase 2.3 Reduced Motion");
+  const reducedPublicId = new URL(page.url()).pathname.split("/").at(-1)!;
+  const reducedGuest = await openParty(browser, reducedPublicId);
+  const reducedSubmit = await fillWish(reducedGuest.page, 1, "Reduced motion gets the answer immediately.");
+  await reducedSubmit.click();
+  await page.getByRole("button", { name: "Refresh calendar" }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator('.door-card[data-door-number="1"] .door-card__action').click();
+  await page.getByRole("dialog", { name: "Ready to open this door?" }).getByRole("button", { name: "Open door" }).click();
+  await expect(page.getByRole("dialog", { name: "A wish for door 1" })).toContainText("Reduced motion gets the answer immediately.");
+  await expect(page.getByTestId("magical-reveal")).toHaveAttribute("data-reveal-phase", "skipped");
+  await expect(page.getByRole("button", { name: "Skip animation" })).toHaveCount(0);
+  await reducedGuest.context.close();
 });

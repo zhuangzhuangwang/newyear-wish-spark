@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent } from "react";
 import { useParams } from "react-router";
 import { DoorGrid } from "../components/calendar/DoorGrid";
 import { Button } from "../components/common/Button";
@@ -10,10 +10,11 @@ import { RevealConfirmModal, WishRevealModal } from "../components/owner/WishRev
 import { SharePanel } from "../components/owner/SharePanel";
 import { usePrivatePage } from "../components/common/usePrivatePage";
 import { api, copyText } from "../lib/api";
-import type { CalendarDoor, OwnerCalendar, RevealedWish } from "../types/calendar";
+import { revealReducer } from "../lib/reveal-state";
+import type { CalendarDoor, OwnerCalendar, PublicRevealedWish, RevealedWish } from "../types/calendar";
 
 const themeLabels: Record<string, string> = { ny: "New Year", house: "Cozy House", valentine: "Valentine", graduation: "Graduation" };
-type RevealView = { doorNumber: number; wish: RevealedWish };
+type RevealView = { doorNumber: number; wish: RevealedWish; animation: "first-reveal" | "read" };
 
 export function OwnerCalendarPage() {
   const { id = "" } = useParams();
@@ -28,6 +29,7 @@ export function OwnerCalendarPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [revealPhase, dispatchReveal] = useReducer(revealReducer, "idle");
   const mutationRef = useRef(false);
   const refreshRef = useRef(false);
   usePrivatePage(calendar?.calendar.title ?? "Owner calendar");
@@ -79,9 +81,9 @@ export function OwnerCalendarPage() {
   const readyDoors = useMemo(() => calendar?.doors.filter(door => door.contentStatus === "filled" && door.revealStatus !== "opened" && door.reveal_date <= calendar.today) ?? [], [calendar]);
   const filledCount = calendar?.doors.filter(door => door.contentStatus === "filled").length ?? 0;
   const openedCount = calendar?.doors.filter(door => door.revealStatus === "opened").length ?? 0;
-  const closeRevealConfirm = useCallback(() => setPendingDoor(null), []);
+  const closeRevealConfirm = useCallback(() => { setPendingDoor(null); dispatchReveal({ type: "reset" }); }, []);
   const closeShare = useCallback(() => { setShareOpen(false); setCopied(false); }, []);
-  const closeWish = useCallback(() => setRevealed(null), []);
+  const closeWish = useCallback(() => { setRevealed(null); dispatchReveal({ type: "reset" }); }, []);
 
   async function saveTitle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,28 +115,32 @@ export function OwnerCalendarPage() {
   }
 
   async function revealDoor(door: CalendarDoor) {
-    if (!calendar || refreshRef.current || door.contentStatus !== "filled" || door.reveal_date > calendar.today) return;
+    if (!calendar || refreshRef.current || mutationRef.current || door.contentStatus !== "filled" || door.reveal_date > calendar.today) return;
     mutationRef.current = true;
+    dispatchReveal({ type: "request" });
     setBusy(true);
     setError("");
     try {
       const result = await api<{ wish: RevealedWish }>(`/api/calendars/${id}/doors/${door.id}/reveal`, { method: "POST", body: JSON.stringify({}) });
+      dispatchReveal({ type: "success" });
       setCalendar(current => current ? { ...current, doors: current.doors.map(item => item.id === door.id ? { ...item, revealStatus: "opened" } : item) } : current);
       setPendingDoor(null);
-      setRevealed({ doorNumber: door.day_number, wish: result.wish });
+      setRevealed({ doorNumber: door.day_number, wish: result.wish, animation: "first-reveal" });
       setNotice("A surprise has been revealed.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "This wish could not be revealed."); }
+    } catch (cause) { dispatchReveal({ type: "failure" }); setError(cause instanceof Error ? cause.message : "This wish could not be revealed."); }
     finally { mutationRef.current = false; setBusy(false); }
   }
 
   async function readRevealed(door: CalendarDoor) {
+    if (mutationRef.current) return;
+    mutationRef.current = true;
     setBusy(true);
     setError("");
     try {
-      const result = await api<{ wish: RevealedWish }>(`/api/calendars/${id}/doors/${door.id}/reveal`, { method: "POST", body: JSON.stringify({}) });
-      setRevealed({ doorNumber: door.day_number, wish: result.wish });
+      const result = await api<PublicRevealedWish>(`/api/calendars/${id}/doors/${door.id}/revealed-wish`);
+      setRevealed({ doorNumber: door.day_number, wish: result, animation: "read" });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "This wish could not be opened."); }
-    finally { setBusy(false); }
+    finally { mutationRef.current = false; setBusy(false); }
   }
 
   function askReveal(door: CalendarDoor) {
@@ -166,7 +172,7 @@ export function OwnerCalendarPage() {
       {notice && <Toast>{notice}</Toast>}{error && <Toast tone="error">{error}</Toast>}
     </main>
     {shareOpen && <SharePanel url={shareUrl} copied={copied} onCopy={copyShare} onClose={closeShare} />}
-    {pendingDoor && <RevealConfirmModal doorNumber={pendingDoor.day_number} revealDate={pendingDoor.reveal_date} onConfirm={() => revealDoor(pendingDoor)} onClose={closeRevealConfirm} busy={busy} />}
-    {revealed && <WishRevealModal doorNumber={revealed.doorNumber} wish={revealed.wish} onClose={closeWish} />}
+    {pendingDoor && <RevealConfirmModal doorNumber={pendingDoor.day_number} revealDate={pendingDoor.reveal_date} onConfirm={() => revealDoor(pendingDoor)} onClose={closeRevealConfirm} busy={busy} error={error} />}
+    {revealed && <WishRevealModal doorNumber={revealed.doorNumber} wish={revealed.wish} animation={revealed.animation} phase={revealed.animation === "first-reveal" ? revealPhase : undefined} onPhaseChange={dispatchReveal} onClose={closeWish} />}
   </AppShell>;
 }
