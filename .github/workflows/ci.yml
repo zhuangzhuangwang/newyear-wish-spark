@@ -2,7 +2,7 @@ name: MomentWorld CI
 
 on:
   push:
-    branches: [main, phase-1.5-qa-gate]
+    branches: [main, 'phase-*']
   pull_request:
     branches: [main]
 

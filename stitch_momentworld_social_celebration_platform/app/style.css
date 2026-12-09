@@ -196,7 +196,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .quota-pill span { color: var(--gold); }
 .quota-pill strong { font-weight: 600; }
 .friend-page .calendar-grid { margin-top: 14px; }
-.friend-actions { display: flex; justify-content: center; margin: 22px 0 10px; }
+.friend-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 22px 0 10px; }
 .friend-page__reading { margin: 12px 0 0; color: var(--gold-light); font-size: 13px; }
 .checkbox-label { display: flex !important; align-items: center; gap: 10px !important; color: #d2c7e4 !important; }
 .checkbox-label input { width: 20px; min-height: 20px; accent-color: var(--gold); }

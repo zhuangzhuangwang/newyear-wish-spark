@@ -28,11 +28,18 @@ export function FriendCalendarPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [manualShare, setManualShare] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const shareInput = useRef<HTMLInputElement>(null);
+  const refreshRef = useRef(false);
+  const bootstrapRef = useRef(false);
+  const guestSessionCalendarId = useRef<string | null>(null);
+  const selectedRef = useRef(selected);
+  const busyRef = useRef(busy);
+  selectedRef.current = selected;
+  busyRef.current = busy;
   usePrivatePage(data?.calendar.title ?? "Shared calendar");
 
-  const load = useCallback(async () => {
-    await api(`/api/calendars/${id}/guest-session`, { method: "POST" });
+  const fetchCalendarData = useCallback(async () => {
     const [calendar, status] = await Promise.all([
       api<PublicCalendar>(`/api/calendars/${id}`),
       api<{ remaining: number }>(`/api/calendars/${id}/guest-status`),
@@ -41,11 +48,54 @@ export function FriendCalendarPage() {
     setRemaining(status.remaining);
   }, [id]);
 
+  const load = useCallback(async () => {
+    if (bootstrapRef.current) return;
+    bootstrapRef.current = true;
+    try {
+      if (guestSessionCalendarId.current !== id) {
+        await api(`/api/calendars/${id}/guest-session`, { method: "POST" });
+        guestSessionCalendarId.current = id;
+      }
+      await fetchCalendarData();
+    } finally {
+      bootstrapRef.current = false;
+    }
+  }, [fetchCalendarData, id]);
+
+  const refreshCalendar = useCallback(async (quiet = false) => {
+    if (refreshRef.current || bootstrapRef.current || (quiet && (selectedRef.current !== null || busyRef.current)) || guestSessionCalendarId.current !== id) return;
+    refreshRef.current = true;
+    setRefreshing(true);
+    try {
+      await fetchCalendarData();
+      if (!quiet) {
+        setError("");
+        setNotice("Calendar updated.");
+      }
+    } catch (cause) {
+      if (!quiet) setError(cause instanceof Error ? cause.message : "Calendar could not be refreshed.");
+    } finally {
+      refreshRef.current = false;
+      setRefreshing(false);
+    }
+  }, [fetchCalendarData, id]);
+
   useEffect(() => {
     let active = true;
     load().catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Calendar could not be loaded."); });
     return () => { active = false; };
   }, [load]);
+
+  useEffect(() => {
+    const onFocus = () => { void refreshCalendar(true); };
+    const onVisibility = () => { if (document.visibilityState === "visible") void refreshCalendar(true); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refreshCalendar]);
 
   useEffect(() => {
     if (manualShare) shareInput.current?.select();
@@ -131,7 +181,7 @@ export function FriendCalendarPage() {
     <div className="friend-quota" aria-live="polite"><p className="quota-pill"><span aria-hidden="true">✦</span><strong>{guestQuotaLabel(remaining)}</strong></p><span>Shared browser identity limit</span></div>
     <DoorGrid doors={data.doors} today="" mode="friend" canSubmit={remaining !== null && remaining > 0} onSelect={door => { void selectDoor(door); }} />
     {readingDoor && <p className="friend-page__reading" role="status">Opening the revealed surprise…</p>}
-    <div className="friend-actions"><Button variant="outline" onClick={share}>↗ Share calendar</Button></div>
+    <div className="friend-actions"><Button variant="outline" onClick={() => { void refreshCalendar(); }} disabled={refreshing} aria-label="Refresh calendar">{refreshing ? "Refreshing…" : "↻ Refresh"}</Button><Button variant="outline" onClick={share}>↗ Share calendar</Button></div>
     {notice && <Toast>{notice}</Toast>}{error && !selected && <Toast tone="error">{error}</Toast>}
   </main>
   {selected && <Modal title={`Leave a wish for door ${selected.day_number}`} onClose={closeWish}>

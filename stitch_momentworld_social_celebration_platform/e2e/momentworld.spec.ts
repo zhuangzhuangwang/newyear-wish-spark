@@ -66,13 +66,37 @@ async function fillWish(page: Page, doorNumber: number, message: string, anonymo
 test("friend submits, owner refreshes and reveals, friends read shared wish, metadata restores", async ({ page, browser }) => {
   const { publicId, originalTitle } = await createCalendar(page);
   const guest = await openParty(browser, publicId, { width: 1440, height: 1000 });
-  await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2/friend-desktop.png", fullPage: true });
+  await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2-1/friend-desktop-1440.png", fullPage: true });
 
   const firstDoorAction = guest.page.locator('.door-card[data-door-number="1"] .door-card__action');
   await firstDoorAction.click();
   const formDialog = guest.page.getByRole("dialog", { name: "Leave a wish for door 1" });
   await expect(formDialog).toBeVisible();
   await expect(formDialog).toContainText("0 / 200 characters");
+  await expect(guest.page.getByLabel("Your name")).toBeFocused();
+  await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2-1/modal-keyboard-focus.png", fullPage: true });
+  const modalBackground = await formDialog.evaluate(dialog => {
+    const layer = dialog.closest(".mw-modal-scrim")!;
+    return [...layer.parentElement!.children].filter(element => element !== layer).map(element => (element as HTMLElement).inert);
+  });
+  expect(modalBackground.length).toBeGreaterThan(0);
+  expect(modalBackground.every(Boolean)).toBe(true);
+  const closeDialog = formDialog.getByRole("button", { name: "Close dialog" });
+  const sendButton = formDialog.getByRole("button", { name: "Send surprise" });
+  await closeDialog.focus();
+  await guest.page.keyboard.press("Shift+Tab");
+  await expect(sendButton).toBeFocused();
+  await guest.page.keyboard.press("Tab");
+  await expect(closeDialog).toBeFocused();
+  await formDialog.focus();
+  await guest.page.keyboard.press("Tab");
+  await expect(closeDialog).toBeFocused();
+  await guest.page.keyboard.press("Shift+Tab");
+  await expect(sendButton).toBeFocused();
+  await guest.page.evaluate(() => { document.body.tabIndex = -1; document.body.focus(); });
+  await expect(formDialog).toBeFocused();
+  await guest.page.keyboard.press("Tab");
+  await expect(closeDialog).toBeFocused();
   await guest.page.keyboard.press("Escape");
   await expect(formDialog).toBeHidden();
   await expect(firstDoorAction).toBeFocused();
@@ -82,7 +106,7 @@ test("friend submits, owner refreshes and reveals, friends read shared wish, met
   await firstDoorAction.click();
   await expect(guest.page.getByLabel("Your wish")).toHaveValue("Keep this draft until I return.");
   const send = await fillWish(guest.page, 1, "A little wish we can open together.", false, false);
-  await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2/wish-submission-modal.png", fullPage: true });
+  await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2-1/wish-submission-modal.png", fullPage: true });
   await send.click();
   await expect(guest.page.getByRole("status").filter({ hasText: "Your surprise is hidden!" })).toBeVisible();
   await expect(guest.page.getByText("2 wishes left")).toBeVisible();
@@ -103,10 +127,11 @@ test("friend submits, owner refreshes and reveals, friends read shared wish, met
   const guestStatusBefore = await api(guest.page, `/api/calendars/${publicId}/guest-status`);
   const guestId = guestStatusBefore.body.data.guestId;
 
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Refresh calendar" }).click();
   await expect(page.locator('.door-card[data-door-number="1"]')).toHaveAttribute("data-state", "ready");
   await expect(page.locator('.door-card[data-door-number="1"]')).not.toContainText("A Phase 2.2 Friend");
-  await page.screenshot({ path: "e2e/artifacts/phase-2-2/owner-calendar-updated.png", fullPage: true });
+  await page.screenshot({ path: "e2e/artifacts/phase-2-2-1/owner-calendar.png", fullPage: true });
   await page.locator('.door-card[data-door-number="1"] .door-card__action').click();
   await page.getByRole("dialog", { name: "Ready to open this door?" }).getByRole("button", { name: "Open door" }).click();
   const ownerWish = page.getByRole("dialog", { name: "A wish for door 1" });
@@ -118,7 +143,7 @@ test("friend submits, owner refreshes and reveals, friends read shared wish, met
   await expect(page.locator('.door-card[data-door-number="2"]')).toHaveAttribute("data-state", "locked");
   await expect(ownerWish).toBeVisible();
   await expect(ownerWish).toContainText("A little wish we can open together.");
-  await page.screenshot({ path: "e2e/artifacts/phase-2-2/revealed-wish-modal.png", fullPage: true });
+  await page.screenshot({ path: "e2e/artifacts/phase-2-2-1/owner-reveal-modal.png", fullPage: true });
 
   const publicAfterReveal = await api(guest.page, `/api/calendars/${publicId}`);
   expect(JSON.stringify(publicAfterReveal.body)).not.toContain("A little wish we can open together.");
@@ -150,6 +175,9 @@ test("friend submits, owner refreshes and reveals, friends read shared wish, met
     expect(metrics.columns).toBe(width < 700 ? 3 : 4);
     const cardButton = guest.page.locator('.door-card[data-door-number="1"] .door-card__action');
     expect((await cardButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const friendActions = guest.page.locator(".friend-actions");
+    expect(await friendActions.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    for (const action of await friendActions.locator("button").all()) expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   await guest.page.setViewportSize({ width: 320, height: 650 });
   await guest.page.locator('.door-card[data-door-number="3"] .door-card__action').click();
@@ -160,11 +188,11 @@ test("friend submits, owner refreshes and reveals, friends read shared wish, met
   expect(modalBox!.x + modalBox!.width).toBeLessThanOrEqual(320);
   await expect(narrowModal.getByRole("button", { name: "Send surprise" })).toBeVisible();
   await guest.page.keyboard.press("Escape");
-  await guest.page.setViewportSize({ width: 375, height: 812 });
+  await guest.page.setViewportSize({ width: 390, height: 844 });
   await guest.page.emulateMedia({ reducedMotion: "reduce" });
   const reducedMotion = await guest.page.locator('.door-card[data-door-number="3"] .door-card__action').evaluate(node => getComputedStyle(node).transitionDuration.split(",")[0]);
   expect(parseFloat(reducedMotion)).toBeLessThan(0.05);
-  await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2/friend-mobile.png", fullPage: true });
+  await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2-1/friend-mobile-390.png", fullPage: true });
 
   await page.goBack();
   await expect(page).toHaveURL(/\/create$/);
@@ -175,6 +203,87 @@ test("friend submits, owner refreshes and reveals, friends read shared wish, met
   expect(await page.locator('meta[name="robots"]').count()).toBe(0);
   expect(await page.locator('meta[name="robots"]').count()).toBeLessThanOrEqual(1);
   await guest.context.close();
+});
+
+test("friend calendar refreshes in place without reinitializing guest identity and keeps an open draft safe", async ({ page, browser }) => {
+  const { publicId } = await createCalendar(page, "Phase 2.2.1 Live Refresh");
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "UTC" });
+  const friendPage = await context.newPage();
+  const guestSessionPosts: string[] = [];
+  const calendarGets: string[] = [];
+  const statusGets: string[] = [];
+  friendPage.on("request", request => {
+    if (request.method() === "POST" && request.url().includes(`/api/calendars/${publicId}/guest-session`)) guestSessionPosts.push(request.url());
+    if (request.method() === "GET" && request.url().endsWith(`/api/calendars/${publicId}`)) calendarGets.push(request.url());
+    if (request.method() === "GET" && request.url().endsWith(`/api/calendars/${publicId}/guest-status`)) statusGets.push(request.url());
+  });
+  await friendPage.goto(`/party/${publicId}`);
+  await expect(friendPage.getByRole("heading", { name: "Phase 2.2.1 Live Refresh" })).toBeVisible();
+  await expect(friendPage.getByText("3 wishes left")).toBeVisible();
+  await expect(friendPage.locator(".door-card")).toHaveCount(12);
+  expect(guestSessionPosts).toHaveLength(1);
+
+  const doorTwo = friendPage.locator('.door-card[data-door-number="2"] .door-card__action');
+  await doorTwo.click();
+  const wishDraft = "Keep this draft while fresh data arrives.";
+  await friendPage.getByLabel("Your wish").fill(wishDraft);
+  const beforeDraftRefresh = { calendar: calendarGets.length, status: statusGets.length };
+  await friendPage.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await friendPage.waitForTimeout(250);
+  expect(calendarGets).toHaveLength(beforeDraftRefresh.calendar);
+  expect(statusGets).toHaveLength(beforeDraftRefresh.status);
+  await expect(friendPage.getByLabel("Your wish")).toHaveValue(wishDraft);
+  await friendPage.keyboard.press("Escape");
+
+  const send = await fillWish(friendPage, 1, "A fresh revealed note for a friend.");
+  await friendPage.route(`**/api/calendars/${publicId}/wishes`, async route => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  const pendingSubmission = friendPage.waitForRequest(request => request.method() === "POST" && request.url().endsWith(`/api/calendars/${publicId}/wishes`));
+  await send.click();
+  await pendingSubmission;
+  const beforeBusyRefresh = { calendar: calendarGets.length, status: statusGets.length };
+  await friendPage.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await friendPage.waitForTimeout(75);
+  expect(calendarGets).toHaveLength(beforeBusyRefresh.calendar);
+  expect(statusGets).toHaveLength(beforeBusyRefresh.status);
+  await expect(friendPage.getByText("2 wishes left")).toBeVisible();
+  const doorId = (await api(page, `/api/calendars/${publicId}/owner`)).body.data.doors[0].id as string;
+  const reveal = await api(page, `/api/calendars/${publicId}/doors/${doorId}/reveal`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  expect(reveal.status).toBe(200);
+
+  calendarGets.length = 0;
+  statusGets.length = 0;
+  await friendPage.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const openedDoor = friendPage.locator('.door-card[data-door-number="1"]');
+  await expect(openedDoor).toHaveAttribute("data-state", "revealed");
+  await friendPage.screenshot({ path: "e2e/artifacts/phase-2-2-1/friend-refreshed-reveal.png", fullPage: true });
+  expect(calendarGets).toHaveLength(1);
+  expect(statusGets).toHaveLength(1);
+  expect(guestSessionPosts).toHaveLength(1);
+  await openedDoor.locator(".door-card__footer-action").click();
+  await expect(friendPage.getByRole("dialog", { name: "A wish for door 1" })).toContainText("A fresh revealed note for a friend.");
+  await friendPage.getByRole("button", { name: "Close dialog" }).click();
+
+  await friendPage.getByRole("button", { name: "Refresh calendar" }).click();
+  await expect(friendPage.getByText("Calendar updated.")).toBeVisible();
+  expect(guestSessionPosts).toHaveLength(1);
+  expect(calendarGets).toHaveLength(2);
+  expect(statusGets).toHaveLength(2);
+  await context.close();
 });
 
 test("anonymous wishes stay private until revealed, then show Anonymous", async ({ page, browser }) => {
