@@ -52,6 +52,7 @@ function Turnstile({ onToken, onError }: { onToken: (token: string | null) => vo
 function Create() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [token, setToken] = useState<string | null>(null);
+  const turnstileRequired = import.meta.env.PROD && import.meta.env.VITE_APP_ENV !== "development";
   const setTokenStable = React.useCallback((value: string | null) => setToken(value), []);
   const setErrorStable = React.useCallback((value: string) => setError(value), []);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -70,7 +71,7 @@ function Create() {
     <label>Theme<select name="themeId">{themes.map(theme => <option value={theme.id} key={theme.id}>{theme.label}</option>)}</select></label>
     <label>First reveal date<input type="date" name="startDate" required min={today} defaultValue={today} /></label>
     <label>Calendar time zone<input name="timezone" required maxLength={64} defaultValue={defaultZone} list="timezones" /><datalist id="timezones"><option value="UTC" /><option value="America/Los_Angeles" /><option value="America/New_York" /><option value="Europe/London" /><option value="Asia/Shanghai" /><option value="Asia/Tokyo" /></datalist></label>
-    <Turnstile onToken={setTokenStable} onError={setErrorStable} />{import.meta.env.PROD && !import.meta.env.VITE_TURNSTILE_SITE_KEY && <p className="error" role="alert">Calendar creation is unavailable until the Turnstile site key is configured.</p>}<button className="button" disabled={busy || (import.meta.env.PROD && !import.meta.env.VITE_TURNSTILE_SITE_KEY) || (!!import.meta.env.VITE_TURNSTILE_SITE_KEY && !token)}>{busy ? "Creating…" : "Create calendar"}</button>{error && <p className="error" role="alert">{error}</p>}
+    <Turnstile onToken={setTokenStable} onError={setErrorStable} />{turnstileRequired && !import.meta.env.VITE_TURNSTILE_SITE_KEY && <p className="error" role="alert">Calendar creation is unavailable until the Turnstile site key is configured.</p>}<button className="button" disabled={busy || (turnstileRequired && !import.meta.env.VITE_TURNSTILE_SITE_KEY) || (!!import.meta.env.VITE_TURNSTILE_SITE_KEY && !token)}>{busy ? "Creating…" : "Create calendar"}</button>{error && <p className="error" role="alert">{error}</p>}
   </form></main>;
 }
 function Party() {

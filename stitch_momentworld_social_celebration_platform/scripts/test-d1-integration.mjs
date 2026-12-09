@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 
 const base = "http://127.0.0.1:8791";
-const server = spawn("npm", ["run", "cf:dev", "--", "--port", "8791"], { stdio: "ignore" });
+const server = spawn("npm", ["run", "cf:dev", "--", "--port", "8791", "--var", "SESSION_SECRET:momentworld-phase15-integration-test-only-secret"], { stdio: "ignore" });
 let spawnError;
 server.on("error", error => { spawnError = error; });
 async function waitForWorker() {

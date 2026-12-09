@@ -1,0 +1,18 @@
+name = "momentworld-e2e"
+main = "../workers/app.ts"
+compatibility_date = "2026-12-09"
+assets = { directory = "../dist/client", binding = "ASSETS", not_found_handling = "single-page-application" }
+
+[[d1_databases]]
+binding = "DB"
+database_name = "momentworld-e2e"
+database_id = "e2e-local-d1-only"
+migrations_dir = "../drizzle"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "momentworld-e2e-media"
+
+[vars]
+APP_ENV = "development"
+PUBLIC_ORIGIN = "http://127.0.0.1:8787"

@@ -14,6 +14,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
+    "db:e2e": "wrangler d1 migrations apply momentworld-e2e --local --config e2e/wrangler.toml",
+    "cf:e2e": "wrangler dev --config e2e/wrangler.toml",
     "cf:dev": "wrangler dev",
     "db:local": "wrangler d1 migrations apply momentworld --local",
     "db:staging": "wrangler d1 migrations apply momentworld --env staging --remote",

@@ -1,0 +1,70 @@
+name: MomentWorld CI
+
+on:
+  push:
+    branches: [main, phase-1.5-qa-gate]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: stitch_momentworld_social_celebration_platform
+    env:
+      APP_ENV: development
+      VITE_APP_ENV: development
+      VITE_TURNSTILE_SITE_KEY: ""
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: stitch_momentworld_social_celebration_platform/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Vitest unit tests
+        run: npm test
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Vite production build
+        run: npm run build
+
+      - name: Wrangler Worker dry run
+        run: npm run build:worker
+
+      - name: Local D1 migrations and integration tests
+        run: npm run test:integration
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright end-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload browser reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: momentworld-playwright-report
+          path: |
+            stitch_momentworld_social_celebration_platform/playwright-report/
+            stitch_momentworld_social_celebration_platform/test-results/
+            stitch_momentworld_social_celebration_platform/e2e/artifacts/
+          if-no-files-found: warn
