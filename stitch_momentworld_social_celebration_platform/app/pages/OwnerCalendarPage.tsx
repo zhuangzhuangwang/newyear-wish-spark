@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "react-router";
 import { DoorGrid } from "../components/calendar/DoorGrid";
 import { Button } from "../components/common/Button";
@@ -25,8 +25,11 @@ export function OwnerCalendarPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const mutationRef = useRef(false);
+  const refreshRef = useRef(false);
   usePrivatePage(calendar?.calendar.title ?? "Owner calendar");
 
   const load = useCallback(async () => {
@@ -48,6 +51,31 @@ export function OwnerCalendarPage() {
   }, [id]);
 
   useEffect(() => { let active = true; load().catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Owner access could not be verified."); }); return () => { active = false; }; }, [load]);
+  const refreshCalendar = useCallback(async (quiet = false) => {
+    if (refreshRef.current || mutationRef.current) return;
+    refreshRef.current = true;
+    setRefreshing(true);
+    try {
+      await load();
+      setError("");
+      if (!quiet) setNotice("Calendar refreshed.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Calendar could not be refreshed.");
+    } finally {
+      refreshRef.current = false;
+      setRefreshing(false);
+    }
+  }, [load]);
+  useEffect(() => {
+    const onFocus = () => { void refreshCalendar(true); };
+    const onVisibility = () => { if (document.visibilityState === "visible") void refreshCalendar(true); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refreshCalendar]);
   const readyDoors = useMemo(() => calendar?.doors.filter(door => door.contentStatus === "filled" && door.revealStatus !== "opened" && door.reveal_date <= calendar.today) ?? [], [calendar]);
   const filledCount = calendar?.doors.filter(door => door.contentStatus === "filled").length ?? 0;
   const openedCount = calendar?.doors.filter(door => door.revealStatus === "opened").length ?? 0;
@@ -57,6 +85,8 @@ export function OwnerCalendarPage() {
 
   async function saveTitle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (refreshRef.current) return;
+    mutationRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -65,7 +95,7 @@ export function OwnerCalendarPage() {
       setNotice("Calendar title saved.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Calendar title could not be saved.");
-    } finally { setBusy(false); }
+    } finally { mutationRef.current = false; setBusy(false); }
   }
 
   async function openShare() {
@@ -83,7 +113,8 @@ export function OwnerCalendarPage() {
   }
 
   async function revealDoor(door: CalendarDoor) {
-    if (!calendar || door.contentStatus !== "filled" || door.reveal_date > calendar.today) return;
+    if (!calendar || refreshRef.current || door.contentStatus !== "filled" || door.reveal_date > calendar.today) return;
+    mutationRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -93,7 +124,7 @@ export function OwnerCalendarPage() {
       setRevealed({ doorNumber: door.day_number, wish: result.wish });
       setNotice("A surprise has been revealed.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "This wish could not be revealed."); }
-    finally { setBusy(false); }
+    finally { mutationRef.current = false; setBusy(false); }
   }
 
   async function readRevealed(door: CalendarDoor) {
@@ -127,8 +158,8 @@ export function OwnerCalendarPage() {
         <div className="owner-hero__actions"><Button onClick={() => readyDoors[0] && askReveal(readyDoors[0])} disabled={!readyDoors.length || busy}>{readyDoors.length ? "✧  Open today’s surprise" : "All caught up for today"}</Button><Button variant="outline" onClick={openShare}>↗  Invite friends</Button></div>
       </section>
 
-      <section className="doors-section" aria-labelledby="doors-heading">
-        <div className="doors-section__heading"><div><p className="mw-eyebrow">THE WAITING ROOM</p><h2 id="doors-heading">Twelve days of little wonders</h2></div><p>Each door opens on its own day</p></div>
+    <section className="doors-section" aria-labelledby="doors-heading">
+        <div className="doors-section__heading"><div><p className="mw-eyebrow">THE WAITING ROOM</p><h2 id="doors-heading">Twelve days of little wonders</h2></div><div className="doors-section__tools"><p>Each door opens on its own day</p><Button variant="outline" onClick={() => { void refreshCalendar(); }} disabled={refreshing || busy} aria-label="Refresh calendar">{refreshing ? "Refreshing…" : "↻ Refresh"}</Button></div></div>
         {calendar.doors.length ? <DoorGrid doors={calendar.doors} today={calendar.today} onSelect={readRevealed} onReveal={askReveal} /> : <div className="calendar-empty"><span aria-hidden="true">✧</span><h3>Your doors are on their way</h3><p>Refresh in a moment to see your twelve doors.</p></div>}
       </section>
       <div className="owner-sticky-actions"><Button variant="outline" onClick={openShare}>↗ Share</Button><Button onClick={() => readyDoors[0] && askReveal(readyDoors[0])} disabled={!readyDoors.length || busy}>{readyDoors.length ? "Open today" : "No wish ready"}</Button></div>

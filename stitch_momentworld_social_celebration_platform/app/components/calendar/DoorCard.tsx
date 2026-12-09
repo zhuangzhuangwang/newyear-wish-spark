@@ -18,8 +18,8 @@ export interface DoorCardProps {
 
 export function DoorCard({ doorNumber, revealDate, contentStatus, revealStatus, canReveal, sender, onSelect, onReveal, canSelect = true, mode = "owner" }: DoorCardProps) {
   const state = resolveDoorState(contentStatus, revealStatus, canReveal);
-  const isActionable = state === "ready" ? !!onReveal : state === "revealed" ? mode === "owner" && !!onSelect : state === "empty" && mode === "friend" && canSelect ? !!onSelect : false;
-  const action = state === "ready" ? "Reveal wish" : state === "revealed" ? mode === "owner" ? "Read wish" : "Already opened" : state === "empty" && mode === "friend" ? "Leave a wish" : state === "locked" ? `Opens ${revealDate}` : "Waiting for a wish";
+  const isActionable = state === "ready" ? !!onReveal : state === "revealed" ? !!onSelect : state === "empty" && mode === "friend" && canSelect ? !!onSelect : false;
+  const action = state === "ready" ? "Reveal wish" : state === "revealed" ? mode === "owner" ? "Read wish" : "Read surprise" : state === "empty" && mode === "friend" ? "Leave a wish" : state === "locked" ? `Opens ${revealDate}` : "Waiting for a wish";
   function activate() {
     if (state === "ready") onReveal?.();
     else onSelect?.();

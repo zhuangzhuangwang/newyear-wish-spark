@@ -5,9 +5,11 @@ import { Modal } from "../common/Modal";
 
 export function WishRevealModal({ doorNumber, wish, onClose }: { doorNumber: number; wish: RevealedWish; onClose: () => void }) {
   const titleId = useId();
+  const sticker = ({ star: "✦", heart: "♥", gift: "🎁", snowflake: "❄", sparkle: "✨", bell: "🔔" } as const)[wish.stickerId as "star" | "heart" | "gift" | "snowflake" | "sparkle" | "bell"] ?? "✦";
   return <Modal title={`A wish for door ${doorNumber}`} labelledBy={titleId} onClose={onClose}>
     <article className="revealed-note">
       <div className="revealed-note__seal" aria-hidden="true">✦</div>
+      <p className="revealed-note__sticker" aria-label={`${wish.stickerId} sticker`}><span aria-hidden="true">{sticker}</span></p>
       <p className="revealed-note__from">A little note from <strong>{wish.senderName || "a friend"}</strong></p>
       <blockquote>{wish.message}</blockquote>
       <p className="revealed-note__date">Opened on {wish.revealDate}</p>
