@@ -68,4 +68,4 @@
 ## Git
 
 - Phase 2.4.2.1：`88c3918aec61df7e5f24318ec9c694d572867870`
-- Phase 2.4.3：待提交。
+- Phase 2.4.3：`5cda5a452258066db99444e52f1e1af8783c1df9` (`feat(phase-2.4.3): add calendar success and sharing growth loop`)
