@@ -4,7 +4,7 @@ import { CalendarLivePreview } from "../components/calendar/CalendarLivePreview"
 import { AppShell } from "../components/common/AppShell";
 import { Button } from "../components/common/Button";
 import { CALENDAR_THEMES, isCalendarThemeId, type CalendarThemeId } from "../config/calendar-themes";
-import { getCalendarPreviewDates, isValidIanaTimeZone, todayInTimeZone } from "../lib/calendar-preview";
+import { automaticStartDate, getCalendarPreviewDates, isValidIanaTimeZone, todayInTimeZone } from "../lib/calendar-preview";
 import { api } from "../lib/api";
 
 interface TurnstileWidgetApi {
@@ -79,7 +79,6 @@ function Turnstile({ onToken, onError, resetKey }: { onToken: (token: string | n
     };
   }, [attempt, onError, onToken, resetKey, siteKey]);
 
-  if (!siteKey) return <p className="turnstile-note" role="note">Local development uses the Worker’s local Turnstile test path. Production calendar creation requires a configured site key and server verification.</p>;
   return <div className="turnstile-control">
     <div className="turnstile-slot" ref={container} aria-label="Security verification" />
     {loadFailed && <Button type="button" variant="outline" className="turnstile-retry" onClick={() => { setLoadFailed(false); setAttempt(value => value + 1); }}>Retry security check</Button>}
@@ -107,25 +106,27 @@ function browserTimeZone(): string {
   }
 }
 
-function validateDraft(draft: CalendarDraft, earliestDate: string): FieldErrors {
+function validateDraft(draft: CalendarDraft): FieldErrors {
   const errors: FieldErrors = {};
   if (!draft.ownerName.trim()) errors.ownerName = "Enter your name to personalize the calendar.";
   else if (draft.ownerName.length > 40) errors.ownerName = "Your name must be 40 characters or fewer.";
   if (!draft.title.trim()) errors.title = "Give your calendar a name.";
   else if (draft.title.length > 80) errors.title = "Calendar names can be up to 80 characters.";
   if (!isCalendarThemeId(draft.themeId)) errors.themeId = "Choose one of the available celebration themes.";
+  const timezoneValid = isValidIanaTimeZone(draft.timezone);
   if (!draft.startDate) errors.startDate = "Choose the first reveal date.";
-  else if (draft.startDate < earliestDate) errors.startDate = "Choose today or a future date.";
+  else if (timezoneValid && draft.startDate < todayInTimeZone(draft.timezone)) errors.startDate = "Choose today or a future date.";
   else if (getCalendarPreviewDates(draft.startDate).length !== 12) errors.startDate = "Enter a valid calendar date.";
-  if (!isValidIanaTimeZone(draft.timezone)) errors.timezone = "Enter a valid IANA time zone, such as America/Los_Angeles.";
+  if (!timezoneValid) errors.timezone = "Enter a valid IANA time zone, such as America/Los_Angeles.";
   return errors;
 }
 
 export function CreateCalendarPage() {
   const navigate = useNavigate();
   const initialZone = useMemo(browserTimeZone, []);
-  const earliestDate = useMemo(() => todayInTimeZone(initialZone), [initialZone]);
-  const [draft, setDraft] = useState<CalendarDraft>(() => ({ ownerName: "", title: "", themeId: "ny", startDate: earliestDate, timezone: initialZone }));
+  const [automaticDate, setAutomaticDate] = useState(true);
+  const [draft, setDraft] = useState<CalendarDraft>(() => ({ ownerName: "", title: "", themeId: "ny", startDate: todayInTimeZone(initialZone), timezone: initialZone }));
+  const earliestDate = useMemo(() => isValidIanaTimeZone(draft.timezone) ? todayInTimeZone(draft.timezone) : "", [draft.timezone]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FormField, boolean>>>({});
   const [formMessage, setFormMessage] = useState("");
@@ -137,21 +138,33 @@ export function CreateCalendarPage() {
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
   const turnstileRequired = import.meta.env.PROD && import.meta.env.VITE_APP_ENV !== "development";
   const turnstileUnavailable = turnstileRequired && !turnstileSiteKey;
+  const creationUnavailable = !import.meta.env.DEV && !turnstileSiteKey;
   const busy = status === "validating" || status === "creating";
 
   const updateDraft = useCallback(<K extends keyof CalendarDraft>(field: K, value: CalendarDraft[K]) => {
-    setDraft(current => ({ ...current, [field]: value }));
+    setDraft(current => {
+      if (field === "timezone" && typeof value === "string" && isValidIanaTimeZone(value) && automaticDate) {
+        return { ...current, timezone: value, startDate: automaticStartDate(value, current.startDate) };
+      }
+      return { ...current, [field]: value };
+    });
+    if (field === "startDate") setAutomaticDate(false);
     setFormMessage("");
     if (status === "error") setStatus("idle");
     if (touched[field]) {
-      setErrors(current => ({ ...current, [field]: validateDraft({ ...draft, [field]: value }, earliestDate)[field] }));
+      const nextDraft = { ...draft, [field]: value };
+      if (field === "timezone" && typeof value === "string" && isValidIanaTimeZone(value) && automaticDate) {
+        nextDraft.startDate = automaticStartDate(value, nextDraft.startDate);
+      }
+      const nextErrors = validateDraft(nextDraft);
+      setErrors(current => ({ ...current, [field]: nextErrors[field], ...(field === "timezone" && automaticDate ? { startDate: nextErrors.startDate } : {}) }));
     }
-  }, [draft, earliestDate, status, touched]);
+  }, [automaticDate, draft, status, touched]);
 
   const markTouched = useCallback((field: FormField) => {
     setTouched(current => ({ ...current, [field]: true }));
-    setErrors(current => ({ ...current, [field]: validateDraft(draft, earliestDate)[field] }));
-  }, [draft, earliestDate]);
+    setErrors(current => ({ ...current, [field]: validateDraft(draft)[field] }));
+  }, [draft]);
 
   const onTurnstileToken = useCallback((value: string | null) => {
     setToken(value);
@@ -165,7 +178,7 @@ export function CreateCalendarPage() {
     submitLock.current = true;
     setStatus("validating");
     setFormMessage("");
-    const nextErrors = validateDraft(draft, earliestDate);
+    const nextErrors = validateDraft(draft);
     setTouched({ ownerName: true, title: true, themeId: true, startDate: true, timezone: true });
     setErrors(nextErrors);
     const firstError = Object.keys(nextErrors)[0] as FormField | undefined;
@@ -265,10 +278,10 @@ export function CreateCalendarPage() {
             </div>
           </div>
 
-          <div className="create-form__security"><span className="create-form__security-mark" aria-hidden="true">✦</span><Turnstile onToken={onTurnstileToken} onError={onTurnstileError} resetKey={turnstileResetKey} /></div>
-          {turnstileUnavailable && <p className="mw-error" role="alert">Calendar creation is unavailable until the Turnstile site key is configured.</p>}
+          <div className="create-form__security"><span className="create-form__security-mark" aria-hidden="true">✦</span>{turnstileSiteKey ? <Turnstile onToken={onTurnstileToken} onError={onTurnstileError} resetKey={turnstileResetKey} /> : import.meta.env.DEV ? <p className="turnstile-note" role="note">Local development uses the Worker’s local Turnstile test path.</p> : null}</div>
+          {creationUnavailable && <p className="mw-error" role="alert">Calendar creation is temporarily unavailable. Please try again later.</p>}
           {formMessage && <p className="mw-error create-form__message" role="alert">{formMessage}</p>}
-          <Button type="submit" disabled={busy || turnstileUnavailable || (!!turnstileSiteKey && !token)}>{status === "validating" ? "Checking your details…" : status === "creating" ? "Creating your calendar…" : status === "error" ? "Try again" : "Create My Calendar"}<span aria-hidden="true">→</span></Button>
+          <Button type="submit" disabled={busy || turnstileUnavailable || creationUnavailable || (!!turnstileSiteKey && !token)}>{status === "validating" ? "Checking your details…" : status === "creating" ? "Creating your calendar…" : status === "error" ? "Try again" : "Create My Calendar"}<span aria-hidden="true">→</span></Button>
           <p className="create-form__privacy"><span aria-hidden="true">♧</span> Your calendar is yours to manage. Owner access stays private to this browser.</p>
         </form>
       </section>

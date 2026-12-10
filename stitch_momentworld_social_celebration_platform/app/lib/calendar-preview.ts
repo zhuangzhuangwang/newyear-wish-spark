@@ -55,3 +55,10 @@ export function todayInTimeZone(timeZone: string, now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
   return `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}-${parts.find(part => part.type === "day")?.value}`;
 }
+
+/** Returns a timezone-local default date without moving an automatic date backwards. */
+export function automaticStartDate(timeZone: string, previousDate?: string, now = new Date()): string {
+  if (!isValidIanaTimeZone(timeZone)) return previousDate ?? "";
+  const localToday = todayInTimeZone(timeZone, now);
+  return previousDate && parseDateOnly(previousDate) && previousDate > localToday ? previousDate : localToday;
+}
