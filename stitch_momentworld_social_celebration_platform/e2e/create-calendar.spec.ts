@@ -134,6 +134,18 @@ test("creation controls respect reduced-motion preferences", async ({ page }) =>
   expect(transitionDuration.split(",").every(duration => Number.parseFloat(duration) <= 0.01)).toBe(true);
 });
 
+test("changing the time zone refreshes only an automatic date and leaves a manual date intact", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-10T16:00:00.000Z") });
+  await openCreate(page);
+  const date = page.getByLabel("First Reveal Date");
+  await expect(date).toHaveValue("2026-12-10");
+  await page.getByLabel("Calendar Time Zone").fill("Asia/Shanghai");
+  await expect(date).toHaveValue("2026-12-11");
+  await date.fill("2026-12-20");
+  await page.getByLabel("Calendar Time Zone").fill("America/Los_Angeles");
+  await expect(date).toHaveValue("2026-12-20");
+});
+
 test("server failure preserves entered values and a retry creates through Worker and D1", async ({ page }) => {
   await openCreate(page);
   await fillValidDetails(page, "Retry Calendar");
@@ -154,8 +166,11 @@ test("server failure preserves entered values and a retry creates through Worker
   await expect(page.getByLabel("Calendar Name")).toHaveValue("Retry Calendar");
   await expect(page.getByRole("radio", { name: /Cozy House/i })).toBeChecked();
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page).toHaveURL(/\/owner\/[a-f0-9]+$/);
+  await expect(page.getByRole("heading", { name: "Your Calendar Is Ready!" })).toBeVisible();
   expect(posts).toBe(2);
+  await expect(page.locator(".calendar-live-preview__door")).toHaveCount(12);
+  await page.getByRole("link", { name: "Open My Calendar" }).click();
+  await expect(page).toHaveURL(/\/owner\/[a-f0-9]+$/);
   await expect(page.locator(".door-card")).toHaveCount(12);
 });
 
@@ -191,13 +206,24 @@ test("duplicate submit events create only one calendar and leave a valid owner s
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   });
-  await expect(page).toHaveURL(/\/owner\/[a-f0-9]+$/);
   expect(posts).toBe(1);
-  const publicId = new URL(page.url()).pathname.split("/").at(-1)!;
+  await expect(page.getByRole("heading", { name: "Your Calendar Is Ready!" })).toBeVisible();
+  const ownerHref = await page.getByRole("link", { name: "Open My Calendar" }).getAttribute("href");
+  const publicId = ownerHref!.split("/").at(-1)!;
+  const response = await page.evaluate(() => ({ title: document.title, robots: document.querySelector('meta[name="robots"]')?.getAttribute("content") }));
+  expect(response.robots).toBe("noindex,nofollow");
+  const inviteUrl = new URL(await page.getByLabel("Friend invitation link").inputValue());
+  expect(inviteUrl.pathname).toBe(`/party/${publicId}`);
+  const ownerUrl = new URL(ownerHref!, page.url());
+  expect(ownerUrl.pathname).toBe(`/owner/${publicId}`);
+  expect(ownerUrl.search).toBe("");
+  expect(ownerUrl.hash).toBe("");
   const cookie = (await page.context().cookies()).find(value => value.name === `mw_owner_${publicId}`);
   expect(cookie).toBeTruthy();
   expect(cookie?.httpOnly).toBe(true);
-  await expect(page.locator(".door-card")).toHaveCount(12);
+  await expect(page.locator(".calendar-live-preview__door")).toHaveCount(12);
+  await page.getByRole("link", { name: "Open My Calendar" }).click();
+  await expect(page).toHaveURL(/\/owner\/[a-f0-9]+$/);
   const ownerData = await page.evaluate(async id => {
     const response = await fetch(`/api/calendars/${id}/owner`, { cache: "no-store" });
     return { status: response.status, body: await response.json() };

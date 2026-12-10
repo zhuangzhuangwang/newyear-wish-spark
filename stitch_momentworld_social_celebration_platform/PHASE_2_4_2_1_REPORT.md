@@ -28,3 +28,7 @@
 ## 遗留事项
 
 本阶段未修改 Worker 日期业务规则。生产 Turnstile 缺少 Site Key 时的拒绝路径由生产构建逻辑保持；没有对生产 Siteverify 发起请求。无数据库迁移。
+
+## Git
+
+- Commit：`88c3918aec61df7e5f24318ec9c694d572867870` (`fix(phase-2.4.2.1): hide dev notice and fix timezone default date`)

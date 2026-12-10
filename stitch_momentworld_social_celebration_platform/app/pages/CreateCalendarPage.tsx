@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { CalendarLivePreview } from "../components/calendar/CalendarLivePreview";
 import { AppShell } from "../components/common/AppShell";
 import { Button } from "../components/common/Button";
+import { CalendarCreatedSuccess, type CreatedCalendarResponse } from "./CalendarCreatedSuccess";
 import { CALENDAR_THEMES, isCalendarThemeId, type CalendarThemeId } from "../config/calendar-themes";
 import { automaticStartDate, getCalendarPreviewDates, isValidIanaTimeZone, todayInTimeZone } from "../lib/calendar-preview";
 import { api } from "../lib/api";
@@ -122,7 +123,6 @@ function validateDraft(draft: CalendarDraft): FieldErrors {
 }
 
 export function CreateCalendarPage() {
-  const navigate = useNavigate();
   const initialZone = useMemo(browserTimeZone, []);
   const [automaticDate, setAutomaticDate] = useState(true);
   const [draft, setDraft] = useState<CalendarDraft>(() => ({ ownerName: "", title: "", themeId: "ny", startDate: todayInTimeZone(initialZone), timezone: initialZone }));
@@ -133,12 +133,14 @@ export function CreateCalendarPage() {
   const [status, setStatus] = useState<CreateStatus>("idle");
   const [token, setToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [createdCalendar, setCreatedCalendar] = useState<{ response: CreatedCalendarResponse; themeId: CalendarThemeId; startDate: string; timezone: string } | null>(null);
   const submitLock = useRef(false);
   const fieldRefs = useRef<Partial<Record<FormField, HTMLInputElement | null>>>({});
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
   const turnstileRequired = import.meta.env.PROD && import.meta.env.VITE_APP_ENV !== "development";
   const turnstileUnavailable = turnstileRequired && !turnstileSiteKey;
-  const creationUnavailable = !import.meta.env.DEV && !turnstileSiteKey;
+  const localTurnstileTest = import.meta.env.DEV || import.meta.env.VITE_APP_ENV === "development";
+  const creationUnavailable = !localTurnstileTest && !turnstileSiteKey;
   const busy = status === "validating" || status === "creating";
 
   const updateDraft = useCallback(<K extends keyof CalendarDraft>(field: K, value: CalendarDraft[K]) => {
@@ -193,7 +195,7 @@ export function CreateCalendarPage() {
 
     setStatus("creating");
     try {
-      const created = await api<{ ownerUrl: string }>("/api/calendars", {
+      const created = await api<CreatedCalendarResponse>("/api/calendars", {
         method: "POST",
         body: JSON.stringify({
           ownerName: draft.ownerName,
@@ -205,7 +207,7 @@ export function CreateCalendarPage() {
         }),
       });
       setStatus("success");
-      navigate(created.ownerUrl);
+      setCreatedCalendar({ response: created, themeId: draft.themeId, startDate: draft.startDate, timezone: draft.timezone });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Calendar could not be created. Please try again.";
       setFormMessage(message);
@@ -222,6 +224,8 @@ export function CreateCalendarPage() {
   function onFieldBlur(field: FormField) {
     markTouched(field);
   }
+
+  if (createdCalendar) return <CalendarCreatedSuccess created={createdCalendar.response} themeId={createdCalendar.themeId} startDate={createdCalendar.startDate} timezone={createdCalendar.timezone} />;
 
   return <AppShell compact><main className="create-experience">
     <Link className="back-link" to="/">← Back to MomentWorld</Link>
@@ -278,7 +282,7 @@ export function CreateCalendarPage() {
             </div>
           </div>
 
-          <div className="create-form__security"><span className="create-form__security-mark" aria-hidden="true">✦</span>{turnstileSiteKey ? <Turnstile onToken={onTurnstileToken} onError={onTurnstileError} resetKey={turnstileResetKey} /> : import.meta.env.DEV ? <p className="turnstile-note" role="note">Local development uses the Worker’s local Turnstile test path.</p> : null}</div>
+          <div className="create-form__security"><span className="create-form__security-mark" aria-hidden="true">✦</span>{turnstileSiteKey ? <Turnstile onToken={onTurnstileToken} onError={onTurnstileError} resetKey={turnstileResetKey} /> : localTurnstileTest ? <p className="turnstile-note" role="note">Local development uses the Worker’s local Turnstile test path.</p> : null}</div>
           {creationUnavailable && <p className="mw-error" role="alert">Calendar creation is temporarily unavailable. Please try again later.</p>}
           {formMessage && <p className="mw-error create-form__message" role="alert">{formMessage}</p>}
           <Button type="submit" disabled={busy || turnstileUnavailable || creationUnavailable || (!!turnstileSiteKey && !token)}>{status === "validating" ? "Checking your details…" : status === "creating" ? "Creating your calendar…" : status === "error" ? "Try again" : "Create My Calendar"}<span aria-hidden="true">→</span></Button>

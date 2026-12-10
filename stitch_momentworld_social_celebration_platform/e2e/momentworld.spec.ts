@@ -19,6 +19,8 @@ async function createCalendar(page: Page, title = "Phase 2.2 Friend Calendar") {
   await page.getByLabel("First Reveal Date").fill(utcToday());
   await page.getByLabel("Calendar Time Zone").fill("UTC");
   await page.getByRole("button", { name: /Create My Calendar/i }).click();
+  await expect(page.getByRole("heading", { name: "Your Calendar Is Ready!" })).toBeVisible();
+  await page.getByRole("link", { name: "Open My Calendar" }).click();
   await expect(page).toHaveURL(/\/owner\/[a-f0-9]+$/);
   const publicId = new URL(page.url()).pathname.split("/").at(-1)!;
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
