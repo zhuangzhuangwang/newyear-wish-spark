@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { AppShell } from "../components/common/AppShell";
 import { Button } from "../components/common/Button";
 import { Modal } from "../components/common/Modal";
@@ -28,6 +28,7 @@ export function FriendCalendarPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [manualShare, setManualShare] = useState(false);
+  const [wishSubmitted, setWishSubmitted] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const shareInput = useRef<HTMLInputElement>(null);
   const refreshRef = useRef(false);
@@ -149,6 +150,7 @@ export function FriendCalendarPage() {
         doors: current.doors.map(door => door.id === selected.id ? { ...door, contentStatus: "filled", revealStatus: "locked", sender: null } : door),
       }));
       setRemaining(result.remaining);
+      setWishSubmitted(true);
       setSelected(null);
       setDraftDoorId(null);
       setDraft(emptyDraft);
@@ -180,6 +182,7 @@ export function FriendCalendarPage() {
     <p className="friend-page__invite"><strong>{data.calendar.owner_name}</strong> invited you to leave a little surprise.</p>
     <div className="friend-quota" aria-live="polite"><p className="quota-pill"><span aria-hidden="true">✦</span><strong>{guestQuotaLabel(remaining)}</strong></p><span>Shared browser identity limit</span></div>
     <DoorGrid doors={data.doors} today="" mode="friend" canSubmit={remaining !== null && remaining > 0} onSelect={door => { void selectDoor(door); }} />
+    {wishSubmitted && <section className="friend-create-cta" aria-labelledby="friend-create-cta-title"><div><p className="mw-eyebrow">PASS THE MAGIC ON</p><h2 id="friend-create-cta-title">Loved leaving a little surprise?</h2><p>Create your own calendar and invite your friends to join.</p></div><Link className="mw-button mw-button--gold" to="/create">Create Your Own Calendar <span aria-hidden="true">→</span></Link></section>}
     {readingDoor && <p className="friend-page__reading" role="status">Opening the revealed surprise…</p>}
     <div className="friend-actions"><Button variant="outline" onClick={() => { void refreshCalendar(); }} disabled={refreshing} aria-label="Refresh calendar">{refreshing ? "Refreshing…" : "↻ Refresh"}</Button><Button variant="outline" onClick={share}>↗ Share calendar</Button></div>
     {notice && <Toast>{notice}</Toast>}{error && !selected && <Toast tone="error">{error}</Toast>}
