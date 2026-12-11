@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { HOME_CONTENT_WORD_COUNTS, HOME_FAQS } from "../app/pages/HomepageEditorialContent";
 import worker from "../workers/app";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -9,20 +10,28 @@ const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf
 
 describe("WishSpark crawl metadata", () => {
   it("provides the canonical homepage metadata and meaningful crawlable copy", () => {
-    expect(html).toContain("<title>WishSpark – Free New Year Wishes Calendar for Friends</title>");
-    expect(html).toContain("Create a free 12-door New Year wishes calendar. Invite friends to leave secret messages and reveal a new surprise each day. No app or sign-up required.");
+    expect(html).toContain("<title>WishSpark | Free New Year Wishes Calendar with Friends</title>");
+    expect(html).toContain("Create a free New Year wishes calendar with 12 surprise doors. Invite friends and family to leave secret wishes, then reveal them on your chosen date. No account needed.");
     expect(html).toContain('<link rel="canonical" href="https://newyear.wishspark.party/"');
-    expect(html).toContain("Create a Free New Year Wishes Calendar with Friends");
-    expect(html.toLowerCase()).toContain("invite friends to leave secret messages behind a door");
+    expect(html).toContain('property="og:image" content="https://newyear.wishspark.party/assets/og/midnight-gold-fireworks.jpg"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
   });
 
-  it("contains valid Organization, WebSite, and WebApplication JSON-LD without unsupported FAQ claims", () => {
+  it("contains valid Organization, WebSite, and WebApplication JSON-LD", () => {
     const serialized = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
     expect(serialized).toBeTruthy();
     const data = JSON.parse(serialized!) as { "@graph": Array<{ "@type": string; name?: string }> };
     expect(data["@graph"].map(item => item["@type"])).toEqual(["Organization", "WebSite", "WebApplication"]);
     expect(data["@graph"].every(item => item.name === "WishSpark New Year Wishes Calendar")).toBe(true);
-    expect(html).not.toContain('"@type": "FAQPage"');
+  });
+
+  it("keeps homepage copy substantial and FAQ content within the requested word ranges", () => {
+    expect(HOME_CONTENT_WORD_COUNTS.introduction).toBeGreaterThanOrEqual(120);
+    expect(HOME_CONTENT_WORD_COUNTS.introduction).toBeLessThanOrEqual(180);
+    expect(HOME_CONTENT_WORD_COUNTS.steps.every(count => count >= 30 && count <= 50)).toBe(true);
+    expect(HOME_CONTENT_WORD_COUNTS.occasions.every(count => count >= 30 && count <= 50)).toBe(true);
+    expect(HOME_FAQS).toHaveLength(10);
+    expect(HOME_CONTENT_WORD_COUNTS.faqs.every(count => count >= 40 && count <= 80)).toBe(true);
   });
 
   it("publishes crawler rules, a public-only sitemap, and the established production origin", () => {
@@ -35,12 +44,14 @@ describe("WishSpark crawl metadata", () => {
   });
 
   it("marks private app responses and API responses noindex at the Worker boundary", async () => {
-    const assets = { fetch: async () => new Response("<html>private app shell</html>", { headers: { "content-type": "text/html" } }) };
+    const prerendered = '<!doctype html><html><body><div id="root" data-prerendered="true"><main><form>create form</form><section id="homepage-editorial">public SEO content</section></main></div></body></html>';
+    const assets = { fetch: async () => new Response(prerendered, { headers: { "content-type": "text/html" } }) };
     const env = { ASSETS: assets } as never;
     for (const path of ["/create", "/owner/private-calendar", "/party/private-calendar"]) {
       const response = await worker.fetch(new Request(`https://newyear.wishspark.party${path}`), env);
       expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
       expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(await response.text()).not.toContain("public SEO content");
     }
     const apiResponse = await worker.fetch(new Request("https://newyear.wishspark.party/api/not-a-route"), env);
     expect(apiResponse.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");

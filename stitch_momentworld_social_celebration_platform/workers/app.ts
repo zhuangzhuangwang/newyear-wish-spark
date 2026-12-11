@@ -178,6 +178,40 @@ function socialCalendarHtml(response: Response, env: Env, publicId: string, cale
     .transform(new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
 }
 
+function clearPrerenderedContainer(html: string, id: string): string {
+  const openingPattern = new RegExp(`<div\\b(?=[^>]*\\bid=(['"])${id}\\1)[^>]*>`);
+  const match = openingPattern.exec(html);
+  if (!match) return html;
+  const openingStart = match.index;
+  const contentStart = openingStart + match[0].length;
+  const tags = /<div\b[^>]*>|<\/div\s*>/gi;
+  tags.lastIndex = contentStart;
+  let depth = 1;
+  let closingStart = -1;
+  let tag: RegExpExecArray | null;
+  while ((tag = tags.exec(html))) {
+    if (/^<\/div/i.test(tag[0])) depth--;
+    else depth++;
+    if (depth === 0) { closingStart = tag.index; break; }
+  }
+  if (closingStart < 0) return html;
+  const opening = match[0].replace(/data-prerendered=(['"])true\1/, 'data-prerendered="false"');
+  const normalizedOpening = opening === match[0] && !/data-prerendered=/.test(opening)
+    ? opening.replace(/>$/, ' data-prerendered="false">')
+    : opening;
+  return `${html.slice(0, openingStart)}${normalizedOpening}${html.slice(closingStart)}`;
+}
+
+async function clearHomepagePrerender(response: Response): Promise<Response> {
+  if (!response.headers.get("content-type")?.includes("text/html")) return response;
+  let html = await response.text();
+  html = clearPrerenderedContainer(html, "root");
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  return new Response(html, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const requestId = crypto.randomUUID();
@@ -201,13 +235,14 @@ export default {
   async handle(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) {
-      const response = await env.ASSETS.fetch(req);
+      let response = await env.ASSETS.fetch(req);
       const path = url.pathname;
       const partyMatch = req.method === "GET" ? path.match(/^\/party\/([a-f0-9]+)\/?$/) : null;
       if (partyMatch) {
         const calendar = await env.DB.prepare("SELECT title,owner_name,theme_id FROM calendars WHERE public_id=?").bind(partyMatch[1]).first<{ title: string; owner_name: string; theme_id: string }>();
-        if (calendar && response.ok) return socialCalendarHtml(response, env, partyMatch[1], calendar);
+        if (calendar && response.ok) response = socialCalendarHtml(response, env, partyMatch[1], calendar);
       }
+      if (path !== "/") response = await clearHomepagePrerender(response);
       const isPrivatePage = path === "/create" || path.startsWith("/create/") || path.startsWith("/owner/") || path.startsWith("/party/");
       if (!isPrivatePage) return response;
       const headers = new Headers(response.headers);

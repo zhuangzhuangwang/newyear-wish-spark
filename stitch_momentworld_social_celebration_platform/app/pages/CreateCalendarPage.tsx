@@ -3,6 +3,7 @@ import { CalendarLivePreview } from "../components/calendar/CalendarLivePreview"
 import { AppShell } from "../components/common/AppShell";
 import { Button } from "../components/common/Button";
 import { CalendarCreatedSuccess, type CreatedCalendarResponse } from "./CalendarCreatedSuccess";
+import { HomepageEditorialContent } from "./HomepageEditorialContent";
 import { CALENDAR_THEMES, isCalendarThemeId, type CalendarThemeId } from "../config/calendar-themes";
 import { automaticStartDate, getCalendarPreviewDates, isValidIanaTimeZone, todayInTimeZone } from "../lib/calendar-preview";
 import { api } from "../lib/api";
@@ -122,10 +123,12 @@ function validateDraft(draft: CalendarDraft): FieldErrors {
   return errors;
 }
 
-export function CreateCalendarPage() {
-  const initialZone = useMemo(browserTimeZone, []);
+export function CreateCalendarPage({ initialDate }: { initialDate?: string }) {
+  // A stable UTC default keeps the prerendered HTML identical during hydration.
+  // After hydration, switch the untouched automatic date to the visitor's zone.
+  const initialZone = "UTC";
   const [automaticDate, setAutomaticDate] = useState(true);
-  const [draft, setDraft] = useState<CalendarDraft>(() => ({ ownerName: "", title: "", themeId: "midnight-gold-fireworks", startDate: todayInTimeZone(initialZone), timezone: initialZone }));
+  const [draft, setDraft] = useState<CalendarDraft>(() => ({ ownerName: "", title: "", themeId: "midnight-gold-fireworks", startDate: initialDate ?? todayInTimeZone(initialZone), timezone: initialZone }));
   const earliestDate = useMemo(() => isValidIanaTimeZone(draft.timezone) ? todayInTimeZone(draft.timezone) : "", [draft.timezone]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FormField, boolean>>>({});
@@ -143,6 +146,11 @@ export function CreateCalendarPage() {
   const localTurnstileTest = import.meta.env.DEV || import.meta.env.VITE_APP_ENV === "development";
   const creationUnavailable = turnstileEnabled && !localTurnstileTest && !turnstileSiteKey;
   const busy = status === "validating" || status === "creating";
+
+  useEffect(() => {
+    const timezone = browserTimeZone();
+    setDraft(current => ({ ...current, timezone, startDate: automaticStartDate(timezone) }));
+  }, []);
 
   const updateDraft = useCallback(<K extends keyof CalendarDraft>(field: K, value: CalendarDraft[K]) => {
     setDraft(current => {
@@ -305,5 +313,5 @@ export function CreateCalendarPage() {
 
       <CalendarLivePreview title={draft.title} themeId={draft.themeId} startDate={draft.startDate} timezone={draft.timezone} />
     </div>
-  </main></AppShell>;
+  </main><HomepageEditorialContent /></AppShell>;
 }
