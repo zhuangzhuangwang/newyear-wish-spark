@@ -11,6 +11,8 @@ import { guestQuotaLabel } from "../lib/calendar";
 import type { CalendarDoor, PublicCalendar, PublicRevealedWish } from "../types/calendar";
 import { usePrivatePage } from "../components/common/usePrivatePage";
 import { getCalendarTheme } from "../config/calendar-themes";
+import { recordClientGrowthEvent, shareChannelFromLocation } from "../lib/growth";
+import { attributedShareUrl } from "../lib/share";
 
 const stickers = ["star", "heart", "gift", "snowflake", "sparkle", "bell"] as const;
 type WishDraft = { senderName: string; message: string; stickerId: typeof stickers[number]; anonymous: boolean };
@@ -55,7 +57,7 @@ export function FriendCalendarPage() {
     bootstrapRef.current = true;
     try {
       if (guestSessionCalendarId.current !== id) {
-        await api(`/api/calendars/${id}/guest-session`, { method: "POST" });
+        await api(`/api/calendars/${id}/guest-session?via=${shareChannelFromLocation()}`, { method: "POST" });
         guestSessionCalendarId.current = id;
       }
       await fetchCalendarData();
@@ -165,7 +167,8 @@ export function FriendCalendarPage() {
 
   async function share() {
     try {
-      await copyText(window.location.href);
+      await copyText(attributedShareUrl(window.location.href, "copy"));
+      void recordClientGrowthEvent(id, "share_clicked", "copy");
       setNotice("Calendar link copied.");
     } catch {
       setManualShare(true);
@@ -185,7 +188,7 @@ export function FriendCalendarPage() {
     <p className="friend-page__invite"><strong>{data.calendar.owner_name}</strong> invited you to leave a little surprise.</p>
     <div className="friend-quota" aria-live="polite"><p className="quota-pill"><span aria-hidden="true">✦</span><strong>{guestQuotaLabel(remaining)}</strong></p><span>Shared browser identity limit</span></div>
     <DoorGrid doors={data.doors} today="" mode="friend" themeId={data.calendar.theme_id} canSubmit={remaining !== null && remaining > 0} onSelect={door => { void selectDoor(door); }} />
-    {wishSubmitted && <section className="friend-create-cta" aria-labelledby="friend-create-cta-title"><div><p className="mw-eyebrow">PASS THE MAGIC ON</p><h2 id="friend-create-cta-title">Loved leaving a little surprise?</h2><p>Create your own calendar and invite your friends to join.</p></div><Link className="mw-button mw-button--gold" to="/">Create Your Own Calendar <span aria-hidden="true">→</span></Link></section>}
+    {wishSubmitted && <section className="friend-create-cta" aria-labelledby="friend-create-cta-title"><div><p className="mw-eyebrow">PASS THE MAGIC ON</p><h2 id="friend-create-cta-title">Loved leaving a little surprise?</h2><p>Create your own calendar and invite your friends to join.</p></div><Link className="mw-button mw-button--gold" to={`/?ref=${encodeURIComponent(id)}`} onClick={() => { void recordClientGrowthEvent(id, "friend_create_clicked", shareChannelFromLocation()); }}>Create Your Own Calendar <span aria-hidden="true">→</span></Link></section>}
     {readingDoor && <p className="friend-page__reading" role="status">Opening the revealed surprise…</p>}
     <div className="friend-actions"><Button variant="outline" onClick={() => { void refreshCalendar(); }} disabled={refreshing} aria-label="Refresh calendar">{refreshing ? "Refreshing…" : "↻ Refresh"}</Button><Button variant="outline" onClick={share}>↗ Share calendar</Button></div>
     {notice && <Toast>{notice}</Toast>}{error && !selected && <Toast tone="error">{error}</Toast>}

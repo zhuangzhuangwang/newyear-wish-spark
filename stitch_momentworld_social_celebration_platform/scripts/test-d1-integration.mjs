@@ -22,8 +22,8 @@ function cookie(response) {
   assert.ok(header, "Expected an HttpOnly session cookie");
   return header.split(";")[0];
 }
-async function createCalendar(startDate = new Date().toISOString().slice(0, 10), themeId = "midnight-gold-fireworks") {
-  const response = await call("/api/calendars", { method: "POST", headers: { "cf-connecting-ip": crypto.randomUUID() }, body: JSON.stringify({ ownerName: "D1 integration", title: `Phase 1 verification ${themeId}`, themeId, timezone: "UTC", startDate }) });
+async function createCalendar(startDate = new Date().toISOString().slice(0, 10), themeId = "midnight-gold-fireworks", referralPublicId) {
+  const response = await call("/api/calendars", { method: "POST", headers: { "cf-connecting-ip": crypto.randomUUID() }, body: JSON.stringify({ ownerName: "D1 integration", title: `Phase 1 verification ${themeId}`, themeId, timezone: "UTC", startDate, ...(referralPublicId ? { referralPublicId } : {}) }) });
   assert.equal(response.status, 201);
   const result = await response.json();
   return { id: result.data.calendar.publicId, ownerCookie: cookie(response) };
@@ -174,6 +174,56 @@ async function main() {
   assert.equal(attempts.filter(response => response.status === 409).length, 1);
   const status = await call(`/api/calendars/${calendar.id}/guest-status`, { headers: { cookie: quotaCookie } });
   assert.equal((await status.json()).data.remaining, 0);
-  console.log("Real local D1 integration passed: validation, 12-door initialization, guest persistence/expiry/recovery, calendar isolation, owner authorization, concurrent door claims and quota, sender/message redaction before reveal, public revealed-wish access, anonymous identity, no-store headers, and early/due/idempotent reveal.");
+
+  const growthCalendar = await createCalendar();
+  const growthPublic = (await (await call(`/api/calendars/${growthCalendar.id}`)).json()).data;
+  const growthDoor = growthPublic.doors[0];
+  const forbiddenEvent = await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", body: JSON.stringify({ type: "share_clicked", channel: "copy", eventId: crypto.randomUUID() }) });
+  assert.equal(forbiddenEvent.status, 403);
+  const repeatedClickId = crypto.randomUUID();
+  const clickEvent = { type: "share_clicked", channel: "whatsapp", eventId: repeatedClickId };
+  assert.equal((await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify(clickEvent) })).status, 202);
+  await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify(clickEvent) });
+  const invalidEvent = await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify({ type: "wish_submitted", channel: "nonsense", eventId: crypto.randomUUID() }) });
+  assert.equal(invalidEvent.status, 400);
+  const growthGuestResponse = await call(`/api/calendars/${growthCalendar.id}/guest-session?via=email`, { method: "POST" });
+  const growthGuestCookie = cookie(growthGuestResponse);
+  await call(`/api/calendars/${growthCalendar.id}/guest-session?via=direct`, { method: "POST", headers: { cookie: growthGuestCookie } });
+  const friendCreateEvent = await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthGuestCookie }, body: JSON.stringify({ type: "friend_create_clicked", channel: "email", eventId: crypto.randomUUID() }) });
+  assert.equal(friendCreateEvent.status, 202);
+  const growthWish = await sendWish(growthCalendar.id, growthGuestCookie, growthDoor.id, "Growth pipeline secret");
+  assert.equal(growthWish.status, 201);
+  const growthReveal = await call(`/api/calendars/${growthCalendar.id}/doors/${growthDoor.id}/reveal`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie } });
+  assert.equal(growthReveal.status, 200);
+  assert.equal((await call(`/api/calendars/${growthCalendar.id}/doors/${growthDoor.id}/reveal`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie } })).status, 200);
+  const referredCalendar = await createCalendar(undefined, "house", growthCalendar.id);
+  const invalidReferral = await call("/api/calendars", { method: "POST", body: JSON.stringify({ ownerName: "Invalid ref", title: "Invalid referral", themeId: "house", timezone: "UTC", startDate: new Date().toISOString().slice(0, 10), referralPublicId: "0".repeat(32) }) });
+  assert.equal(invalidReferral.status, 400);
+  const growthOwner = (await (await call(`/api/calendars/${growthCalendar.id}/owner`, { headers: { cookie: growthCalendar.ownerCookie } })).json()).data;
+  const growthMetricsResponse = await call(`/api/calendars/${growthCalendar.id}/analytics`, { headers: { cookie: growthCalendar.ownerCookie } });
+  assert.equal(growthMetricsResponse.status, 200);
+  const growthMetrics = (await growthMetricsResponse.json()).data;
+  assert.deepEqual(growthMetrics.metrics, { shareClicks: 1, uniqueFriends: 1, wishesReceived: 1, wishesRevealed: 1, friendCreateClicks: 1, referredCalendars: 1 });
+  assert.equal(growthMetrics.channels.whatsapp.shareClicks, 1);
+  assert.equal(growthMetrics.channels.email.uniqueFriends, 1);
+  assert.deepEqual(growthMetrics.conversions, { shareToVisit: 100, visitToWish: 100, visitToCalendar: 100 });
+  assert.ok(!JSON.stringify(growthMetrics).includes(growthGuestCookie));
+  assert.ok(!JSON.stringify(growthMetrics).includes("Growth pipeline secret"));
+  const unauthorizedAnalytics = await call(`/api/calendars/${growthCalendar.id}/analytics`);
+  assert.equal(unauthorizedAnalytics.status, 403);
+  const referredOwner = (await (await call(`/api/calendars/${referredCalendar.id}/owner`, { headers: { cookie: referredCalendar.ownerCookie } })).json()).data;
+  assert.equal(referredOwner.calendar.referral_calendar_id, growthOwner.calendar.id);
+  const partyResponse = await call(`/party/${growthCalendar.id}`);
+  assert.equal(partyResponse.status, 200);
+  const partyHtml = await partyResponse.text();
+  assert.match(partyHtml, /D1 integration invited you to Phase 1 verification midnight-gold-fireworks \| WishSpark/);
+  assert.match(partyHtml, /og:image:width" content="1200"/);
+  assert.match(partyHtml, /og:image:height" content="630"/);
+  assert.equal(partyResponse.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
+  assert.equal(partyResponse.headers.get("cache-control"), "private, no-store");
+  assert.ok(!partyHtml.includes("Growth pipeline secret"));
+  const ogAsset = await call("/assets/og/midnight-gold-fireworks.jpg");
+  assert.equal(ogAsset.status, 200);
+  console.log("Real local D1 integration passed: core security and quota regressions; health/body-cap; growth event actor/channel validation and dedupe; visitor/wish/reveal pipeline; referral attribution; owner analytics; dynamic private OG metadata and theme image.");
 }
 try { await main(); } finally { server.kill("SIGTERM"); }

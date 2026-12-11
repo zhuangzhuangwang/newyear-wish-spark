@@ -6,6 +6,7 @@ import { CalendarCreatedSuccess, type CreatedCalendarResponse } from "./Calendar
 import { CALENDAR_THEMES, isCalendarThemeId, type CalendarThemeId } from "../config/calendar-themes";
 import { automaticStartDate, getCalendarPreviewDates, isValidIanaTimeZone, todayInTimeZone } from "../lib/calendar-preview";
 import { api } from "../lib/api";
+import { referralPublicIdFromLocation } from "../lib/growth";
 
 interface TurnstileWidgetApi {
   render: (element: HTMLElement, options: {
@@ -204,6 +205,7 @@ export function CreateCalendarPage() {
           timezone: draft.timezone,
           startDate: draft.startDate,
           turnstileToken: token,
+          referralPublicId: referralPublicIdFromLocation(),
         }),
       });
       setStatus("success");

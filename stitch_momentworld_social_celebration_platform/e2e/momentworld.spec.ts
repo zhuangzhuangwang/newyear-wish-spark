@@ -444,7 +444,9 @@ test("owner title, share copy, keyboard reveal confirmation, and reduced motion 
   expect(shareUrl).toContain(`/party/${publicId}`);
   await shareDialog.getByRole("button", { name: "Copy link" }).click();
   await expect(shareDialog.getByRole("button", { name: "Copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shareUrl);
+  const copiedInvite = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(copiedInvite).pathname).toBe(new URL(shareUrl).pathname);
+  expect(new URL(copiedInvite).searchParams.get("via")).toBe("copy");
   await guest.context.close();
 });
 

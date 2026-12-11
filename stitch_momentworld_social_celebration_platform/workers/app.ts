@@ -12,6 +12,18 @@ interface Env {
 }
 
 const SUPPORTED_THEME_IDS = ["house", "graduation", "midnight-gold-fireworks", "snow-crystal-wishes", "red-envelope-festival", "wish-lantern-garden", "golden-celebration", "cozy-cabin-winter"] as const;
+const GROWTH_CHANNELS = ["copy", "whatsapp", "email", "native", "direct"] as const;
+const GROWTH_OG_IMAGES: Record<string, string> = {
+  house: "/assets/og/cozy-house.jpg",
+  graduation: "/assets/og/graduation.jpg",
+  "midnight-gold-fireworks": "/assets/og/midnight-gold-fireworks.jpg",
+  "snow-crystal-wishes": "/assets/og/snow-crystal-wishes.jpg",
+  "red-envelope-festival": "/assets/og/red-envelope-festival.jpg",
+  "wish-lantern-garden": "/assets/og/wish-lantern-garden.jpg",
+  "golden-celebration": "/assets/og/golden-celebration.jpg",
+  "cozy-cabin-winter": "/assets/og/cozy-cabin-winter.jpg",
+};
+const SHARE_DESCRIPTION = "Join this WishSpark New Year calendar. Leave a secret wish behind one of 12 doors and reveal a new surprise each day.";
 
 type ApiErrorCode = "invalid_input" | "payload_too_large" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
@@ -102,7 +114,58 @@ function validCalendarBody(body: any): boolean {
     && isCalendarDate(body.startDate);
 }
 async function ownerCalendar(env: Env, publicId: string) {
-  return env.DB.prepare("SELECT id,public_id,owner_name,title,theme_id,timezone,start_date,created_at FROM calendars WHERE public_id=?").bind(publicId).first<any>();
+  return env.DB.prepare("SELECT id,public_id,owner_name,title,theme_id,timezone,start_date,referral_calendar_id,created_at FROM calendars WHERE public_id=?").bind(publicId).first<any>();
+}
+function growthChannel(value: string | null | undefined): typeof GROWTH_CHANNELS[number] {
+  return GROWTH_CHANNELS.find(channel => channel === value) ?? "direct";
+}
+async function recordGrowthEvent(env: Env, event: { calendarId: string; type: string; actor: "owner" | "guest" | "system"; guestId?: string | null; channel?: string | null; dedupeKey: string }): Promise<boolean> {
+  try {
+    await env.DB.prepare("INSERT INTO growth_events(id,calendar_id,event_type,actor_type,guest_id,channel,dedupe_key) VALUES(?,?,?,?,?,?,?) ON CONFLICT(dedupe_key) DO NOTHING")
+      .bind(uuid(), event.calendarId, event.type, event.actor, event.guestId ?? null, event.channel ?? null, event.dedupeKey).run();
+    return true;
+  } catch (error) {
+    console.error(JSON.stringify({ event: "growth_event_write_failed", eventType: event.type, errorType: error instanceof Error ? error.name : "UnknownError" }));
+    return false;
+  }
+}
+function socialCalendarHtml(response: Response, env: Env, publicId: string, calendar: { title: string; owner_name: string; theme_id: string }): Response {
+  const title = `${calendar.owner_name} invited you to ${calendar.title} | WishSpark`;
+  const image = new URL(GROWTH_OG_IMAGES[calendar.theme_id] ?? GROWTH_OG_IMAGES["midnight-gold-fireworks"]!, env.PUBLIC_ORIGIN).toString();
+  const canonical = `${env.PUBLIC_ORIGIN.replace(/\/$/, "")}/party/${publicId}`;
+  const sharedMeta: Record<string, string> = {
+    "og:title": title,
+    "og:description": SHARE_DESCRIPTION,
+    "og:url": canonical,
+    "og:image": image,
+    "og:image:alt": `WishSpark ${calendar.theme_id.replaceAll("-", " ")} New Year wishes calendar`,
+    "og:image:width": "1200",
+    "og:image:height": "630",
+    "twitter:title": title,
+    "twitter:description": SHARE_DESCRIPTION,
+    "twitter:image": image,
+  };
+  const headers = new Headers(response.headers);
+  headers.set("x-robots-tag", "noindex, nofollow, noarchive");
+  headers.set("cache-control", "private, no-store");
+  headers.set("content-type", "text/html; charset=utf-8");
+  return new HTMLRewriter()
+    .on("head", { element(element) {
+      element.append('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">', { html: true });
+    } })
+    .on("title", { element(element) { element.setInnerContent(title); } })
+    .on('meta[property="og:title"]', { element(element) { element.setAttribute("content", title); } })
+    .on('meta[property="og:description"]', { element(element) { element.setAttribute("content", SHARE_DESCRIPTION); } })
+    .on('meta[property="og:url"]', { element(element) { element.setAttribute("content", canonical); } })
+    .on('meta[property="og:image"]', { element(element) { element.setAttribute("content", image); } })
+    .on('meta[property="og:image:alt"]', { element(element) { element.setAttribute("content", sharedMeta["og:image:alt"]!); } })
+    .on('meta[property="og:image:width"]', { element(element) { element.setAttribute("content", "1200"); } })
+    .on('meta[property="og:image:height"]', { element(element) { element.setAttribute("content", "630"); } })
+    .on('meta[name="twitter:title"]', { element(element) { element.setAttribute("content", title); } })
+    .on('meta[name="twitter:description"]', { element(element) { element.setAttribute("content", SHARE_DESCRIPTION); } })
+    .on('meta[name="twitter:image"]', { element(element) { element.setAttribute("content", image); } })
+    .on('link[rel="canonical"]', { element(element) { element.setAttribute("href", canonical); } })
+    .transform(new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
 }
 
 export default {
@@ -130,6 +193,11 @@ export default {
     if (!url.pathname.startsWith("/api/")) {
       const response = await env.ASSETS.fetch(req);
       const path = url.pathname;
+      const partyMatch = req.method === "GET" ? path.match(/^\/party\/([a-f0-9]+)\/?$/) : null;
+      if (partyMatch) {
+        const calendar = await env.DB.prepare("SELECT title,owner_name,theme_id FROM calendars WHERE public_id=?").bind(partyMatch[1]).first<{ title: string; owner_name: string; theme_id: string }>();
+        if (calendar && response.ok) return socialCalendarHtml(response, env, partyMatch[1], calendar);
+      }
       const isPrivatePage = path === "/create" || path.startsWith("/create/") || path.startsWith("/owner/") || path.startsWith("/party/");
       if (!isPrivatePage) return response;
       const headers = new Headers(response.headers);
@@ -144,15 +212,23 @@ export default {
         const body = await jsonBody<any>(req);
         if (!validCalendarBody(body)) return fail("invalid_input", 400, "Calendar fields, timezone, or start date are invalid.");
         if (!await verifyTurnstile(env, body.turnstileToken, req)) return fail(env.TURNSTILE_SECRET ? "turnstile_failed" : "turnstile_unavailable", 403, "Complete the security check and try again.");
+        let referralCalendarId: string | null = null;
+        if (body.referralPublicId !== undefined && body.referralPublicId !== null && body.referralPublicId !== "") {
+          if (typeof body.referralPublicId !== "string" || !/^[a-f0-9]{32}$/.test(body.referralPublicId)) return fail("invalid_input", 400, "The referral calendar is invalid.");
+          const referral = await env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(body.referralPublicId).first<{ id: string }>();
+          if (!referral) return fail("invalid_input", 400, "The referral calendar is invalid.");
+          referralCalendarId = referral.id;
+        }
         const calendarId = uuid();
         const publicId = uuid().replaceAll("-", "");
         const token = b64(crypto.getRandomValues(new Uint8Array(32)).buffer);
         const ownerHash = await sha(token);
         const statements = [
-          env.DB.prepare("INSERT INTO calendars(id,public_id,owner_hash,owner_name,title,theme_id,timezone,start_date) VALUES(?,?,?,?,?,?,?,?)").bind(calendarId, publicId, ownerHash, body.ownerName.trim(), body.title.trim(), body.themeId, body.timezone, body.startDate),
+          env.DB.prepare("INSERT INTO calendars(id,public_id,owner_hash,owner_name,title,theme_id,timezone,start_date,referral_calendar_id) VALUES(?,?,?,?,?,?,?,?,?)").bind(calendarId, publicId, ownerHash, body.ownerName.trim(), body.title.trim(), body.themeId, body.timezone, body.startDate, referralCalendarId),
           ...Array.from({ length: 12 }, (_, index) => env.DB.prepare("INSERT INTO doors(id,calendar_id,day_number,reveal_date) VALUES(?,?,?,?)").bind(uuid(), calendarId, index + 1, addCalendarDays(body.startDate, index))),
         ];
         await env.DB.batch(statements);
+        await recordGrowthEvent(env, { calendarId, type: "calendar_created", actor: "owner", channel: "direct", dedupeKey: `calendar_created:${calendarId}` });
         const ownerExpiry = Math.floor(Date.now() / 1000) + 365 * 86400;
         const signature = await hmac(`${token}:${ownerExpiry}`, env.SESSION_SECRET);
         return ok({ calendar: { publicId, title: body.title.trim(), ownerName: body.ownerName.trim(), doors: 12 }, shareUrl: `${env.PUBLIC_ORIGIN}/party/${publicId}`, ownerUrl: `/owner/${publicId}` }, 201, { "set-cookie": setCookie(`mw_owner_${publicId}`, `${token}.${ownerExpiry}.${signature}`, req, 60 * 60 * 24 * 365) });
@@ -172,7 +248,11 @@ export default {
         const calendar = await env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(publicId).first<{ id: string }>();
         if (!calendar) return fail("not_found", 404);
         const currentGuest = await guestId(req, env, publicId, calendar.id);
-        if (currentGuest) return ok({ guestId: currentGuest, reused: true, expiresInDays: 90 }, 200);
+        const visitChannel = growthChannel(url.searchParams.get("via"));
+        if (currentGuest) {
+          await recordGrowthEvent(env, { calendarId: calendar.id, type: "friend_visited", actor: "guest", guestId: currentGuest, channel: visitChannel, dedupeKey: `friend_visited:${currentGuest}` });
+          return ok({ guestId: currentGuest, reused: true, expiresInDays: 90 }, 200);
+        }
         if (req.method === "GET") return fail("invalid_guest", 401, "Guest session expired. Start a new guest session.");
         const ip = req.headers.get("cf-connecting-ip") ?? "local-development";
         const ipHash = await sha(`${env.SESSION_SECRET}:${calendar.id}:${ip}`);
@@ -182,6 +262,7 @@ export default {
         const expiry = Math.floor(Date.now() / 1000) + 90 * 86400;
         const signature = await hmac(`${gid}:${calendar.id}:${expiry}`, env.SESSION_SECRET);
         await env.DB.prepare("INSERT INTO guests(id,calendar_id,expires_at) VALUES(?,?,datetime(?,'unixepoch'))").bind(gid, calendar.id, expiry).run();
+        await recordGrowthEvent(env, { calendarId: calendar.id, type: "friend_visited", actor: "guest", guestId: gid, channel: visitChannel, dedupeKey: `friend_visited:${gid}` });
         return ok({ guestId: gid, reused: false, expiresInDays: 90 }, 201, { "set-cookie": setCookie(`mw_guest_${publicId}`, `${gid}.${expiry}.${signature}`, req, 90 * 86400) });
       }
 
@@ -230,8 +311,49 @@ export default {
           return fail("door_unavailable", 409, "This door is unavailable or already filled.");
         }
         await env.DB.prepare("UPDATE doors SET wish_id=? WHERE id=? AND calendar_id=?").bind(wishId, body.doorId, calendar.id).run();
+        await recordGrowthEvent(env, { calendarId: calendar.id, type: "wish_submitted", actor: "guest", guestId: gid, dedupeKey: `wish_submitted:${wishId}` });
         const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM wishes WHERE calendar_id=? AND guest_id=?").bind(calendar.id, gid).first<{ count: number }>();
         return ok({ wishId, submitted: count?.count ?? 1, remaining: Math.max(0, 3 - (count?.count ?? 1)) }, 201);
+      }
+
+      const eventsMatch = url.pathname.match(/^\/api\/calendars\/([a-f0-9]+)\/events$/);
+      if (req.method === "POST" && eventsMatch) {
+        const publicId = eventsMatch[1];
+        const calendar = await env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(publicId).first<{ id: string }>();
+        if (!calendar) return fail("not_found", 404);
+        const isOwner = Boolean(await ownerToken(req, env, publicId));
+        const gid = isOwner ? null : await guestId(req, env, publicId, calendar.id);
+        if (!isOwner && !gid) return fail("forbidden", 403);
+        const body = await jsonBody<any>(req);
+        if (!["share_clicked", "friend_create_clicked"].includes(body?.type) || typeof body?.eventId !== "string" || !/^[a-f0-9-]{36}$/i.test(body.eventId) || typeof body?.channel !== "string" || !GROWTH_CHANNELS.includes(body.channel as typeof GROWTH_CHANNELS[number])) return fail("invalid_input", 400);
+        const recorded = await recordGrowthEvent(env, { calendarId: calendar.id, type: body.type, actor: isOwner ? "owner" : "guest", guestId: gid, channel: body.channel, dedupeKey: `client:${body.eventId}` });
+        return ok({ recorded }, recorded ? 202 : 202);
+      }
+
+      const analyticsMatch = url.pathname.match(/^\/api\/calendars\/([a-f0-9]+)\/analytics$/);
+      if (req.method === "GET" && analyticsMatch) {
+        const publicId = analyticsMatch[1];
+        if (!await ownerToken(req, env, publicId)) return fail("forbidden", 403);
+        const calendar = await env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(publicId).first<{ id: string }>();
+        if (!calendar) return fail("not_found", 404);
+        const metrics = await env.DB.prepare("SELECT event_type, COUNT(*) AS count, COUNT(DISTINCT guest_id) AS guests FROM growth_events WHERE calendar_id=? GROUP BY event_type").bind(calendar.id).all<{ event_type: string; count: number; guests: number }>();
+        const byType = Object.fromEntries(metrics.results.map(row => [row.event_type, row]));
+        const channelRows = await env.DB.prepare("SELECT channel,event_type,COUNT(*) AS count,COUNT(DISTINCT guest_id) AS guests FROM growth_events WHERE calendar_id=? GROUP BY channel,event_type").bind(calendar.id).all<{ channel: string | null; event_type: string; count: number; guests: number }>();
+        const channels = Object.fromEntries(GROWTH_CHANNELS.map(channel => [channel, { shareClicks: 0, uniqueFriends: 0 }]));
+        for (const row of channelRows.results) {
+          const channel = row.channel ?? "direct";
+          if (!GROWTH_CHANNELS.includes(channel as typeof GROWTH_CHANNELS[number])) continue;
+          if (row.event_type === "share_clicked") channels[channel]!.shareClicks = row.count;
+          if (row.event_type === "friend_visited") channels[channel]!.uniqueFriends = row.guests;
+        }
+        const referred = await env.DB.prepare("SELECT COUNT(*) AS count FROM calendars WHERE referral_calendar_id=?").bind(calendar.id).first<{ count: number }>();
+        const uniqueFriends = byType.friend_visited?.guests ?? 0;
+        const wishGuests = await env.DB.prepare("SELECT COUNT(DISTINCT guest_id) AS count FROM growth_events WHERE calendar_id=? AND event_type='wish_submitted'").bind(calendar.id).first<{ count: number }>();
+        return ok({
+          metrics: { shareClicks: byType.share_clicked?.count ?? 0, uniqueFriends, wishesReceived: byType.wish_submitted?.count ?? 0, wishesRevealed: byType.wish_revealed?.count ?? 0, friendCreateClicks: byType.friend_create_clicked?.count ?? 0, referredCalendars: referred?.count ?? 0 },
+          channels,
+          conversions: { shareToVisit: ratio(uniqueFriends, byType.share_clicked?.count ?? 0), visitToWish: ratio(wishGuests?.count ?? 0, uniqueFriends), visitToCalendar: ratio(referred?.count ?? 0, uniqueFriends) },
+        });
       }
 
       const ownerMatch = url.pathname.match(/^\/api\/calendars\/([a-f0-9]+)\/owner$/);
@@ -263,7 +385,8 @@ export default {
         const door = await env.DB.prepare("SELECT id,reveal_date,opened_at FROM doors WHERE id=? AND calendar_id=?").bind(doorId, calendar.id).first<{ id: string; reveal_date: string; opened_at: string | null }>();
         if (!door) return fail("not_found", 404);
         if (!isRevealDateReached(new Date(), calendar.timezone, door.reveal_date)) return fail("not_revealable", 409, "This surprise is not available yet.");
-        await env.DB.prepare("UPDATE doors SET opened_at=COALESCE(opened_at,CURRENT_TIMESTAMP) WHERE id=? AND calendar_id=? AND EXISTS(SELECT 1 FROM wishes WHERE door_id=doors.id)").bind(doorId, calendar.id).run();
+        const opened = await env.DB.prepare("UPDATE doors SET opened_at=CURRENT_TIMESTAMP WHERE id=? AND calendar_id=? AND opened_at IS NULL AND EXISTS(SELECT 1 FROM wishes WHERE door_id=doors.id)").bind(doorId, calendar.id).run();
+        if (opened.meta.changes > 0) await recordGrowthEvent(env, { calendarId: calendar.id, type: "wish_revealed", actor: "owner", dedupeKey: `wish_revealed:${doorId}` });
         const wish = await env.DB.prepare("SELECT w.message,w.sender_name,w.anonymous,w.sticker_id,d.opened_at,d.reveal_date FROM doors d JOIN wishes w ON w.door_id=d.id WHERE d.id=? AND d.calendar_id=? AND d.opened_at IS NOT NULL").bind(doorId, calendar.id).first<any>();
         if (!wish) return fail("not_revealable", 409, "This door has no wish to reveal.");
         return ok({ wish: { message: wish.message, senderName: wish.anonymous ? "Anonymous" : wish.sender_name, stickerId: wish.sticker_id, openedAt: wish.opened_at, revealDate: wish.reveal_date } });
@@ -276,3 +399,7 @@ export default {
     }
   },
 };
+
+function ratio(numerator: number, denominator: number): number {
+  return denominator > 0 ? Math.round((numerator / denominator) * 10000) / 100 : 0;
+}

@@ -32,8 +32,8 @@ export function CalendarCreatedSuccess({ created, themeId, startDate, timezone }
     <div className="created-success__layout">
       <CalendarLivePreview title={created.calendar.title} themeId={themeId} startDate={startDate} timezone={timezone} />
       <div className="created-success__actions">
-        <InviteLinkPanel shareUrl={created.shareUrl} />
-        <SocialShareButtons shareUrl={created.shareUrl} />
+        <InviteLinkPanel shareUrl={created.shareUrl} calendarPublicId={created.calendar.publicId} />
+        <SocialShareButtons shareUrl={created.shareUrl} calendarPublicId={created.calendar.publicId} />
         {safeOwnerUrl ? <Link to={safeOwnerUrl} className="mw-button mw-button--gold created-success__owner-button">Open My Calendar <span aria-hidden="true">→</span></Link> : <p className="mw-error" role="alert">Your calendar was created, but its private management link is unavailable. Return to your calendar from this browser’s recent page.</p>}
         <Link to="/" className="created-success__home">Back to WishSpark</Link>
       </div>

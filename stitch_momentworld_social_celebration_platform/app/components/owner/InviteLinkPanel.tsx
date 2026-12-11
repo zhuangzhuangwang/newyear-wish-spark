@@ -1,15 +1,18 @@
 import { useRef, useState } from "react";
 import { Button } from "../common/Button";
 import { copyText } from "../../lib/api";
+import { attributedShareUrl } from "../../lib/share";
+import { recordClientGrowthEvent } from "../../lib/growth";
 
-export function InviteLinkPanel({ shareUrl }: { shareUrl: string }) {
+export function InviteLinkPanel({ shareUrl, calendarPublicId }: { shareUrl: string; calendarPublicId: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
 
   async function copyInvite() {
     try {
-      await copyText(shareUrl);
+      await copyText(attributedShareUrl(shareUrl, "copy"));
+      void recordClientGrowthEvent(calendarPublicId, "share_clicked", "copy");
       setCopied(true);
       setMessage("Link copied! Your friends are one step away.");
     } catch {

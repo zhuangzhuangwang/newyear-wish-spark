@@ -13,6 +13,9 @@ import { api, copyText } from "../lib/api";
 import { revealReducer } from "../lib/reveal-state";
 import type { CalendarDoor, OwnerCalendar, PublicRevealedWish, RevealedWish } from "../types/calendar";
 import { getCalendarTheme } from "../config/calendar-themes";
+import { attributedShareUrl } from "../lib/share";
+import { recordClientGrowthEvent } from "../lib/growth";
+import { CalendarAnalyticsPanel } from "../components/owner/CalendarAnalyticsPanel";
 type RevealView = { doorNumber: number; wish: RevealedWish; animation: "first-reveal" | "read" };
 
 export function OwnerCalendarPage() {
@@ -109,7 +112,7 @@ export function OwnerCalendarPage() {
   }
 
   async function copyShare() {
-    try { await copyText(shareUrl); setCopied(true); setNotice("Your calendar link is copied and ready to share."); }
+    try { await copyText(attributedShareUrl(shareUrl, "copy")); void recordClientGrowthEvent(id, "share_clicked", "copy"); setCopied(true); setNotice("Your calendar link is copied and ready to share."); }
     catch { setError("The link could not be copied. Select it and copy it instead."); }
   }
 
@@ -165,6 +168,8 @@ export function OwnerCalendarPage() {
         <div className="owner-hero__actions"><Button onClick={() => readyDoors[0] && askReveal(readyDoors[0])} disabled={!readyDoors.length || busy}>{readyDoors.length ? "✧  Open today’s surprise" : "All caught up for today"}</Button><Button variant="outline" onClick={openShare}>↗  Invite friends</Button></div>
       </section>
 
+      <CalendarAnalyticsPanel publicId={id} />
+
     <section className="doors-section" aria-labelledby="doors-heading">
         <div className="doors-section__heading"><div><p className="mw-eyebrow">THE WAITING ROOM</p><h2 id="doors-heading">Twelve days of little wonders</h2></div><div className="doors-section__tools"><p>Each door opens on its own day</p><Button variant="outline" onClick={() => { void refreshCalendar(); }} disabled={refreshing || busy} aria-label="Refresh calendar">{refreshing ? "Refreshing…" : "↻ Refresh"}</Button></div></div>
         {calendar.doors.length ? <DoorGrid doors={calendar.doors} today={calendar.today} themeId={calendar.calendar.theme_id} onSelect={readRevealed} onReveal={askReveal} /> : <div className="calendar-empty"><span aria-hidden="true">✧</span><h3>Your doors are on their way</h3><p>Refresh in a moment to see your twelve doors.</p></div>}
@@ -172,7 +177,7 @@ export function OwnerCalendarPage() {
       <div className="owner-sticky-actions"><Button variant="outline" onClick={openShare}>↗ Share</Button><Button onClick={() => readyDoors[0] && askReveal(readyDoors[0])} disabled={!readyDoors.length || busy}>{readyDoors.length ? "Open today" : "No wish ready"}</Button></div>
       {notice && <Toast>{notice}</Toast>}{error && <Toast tone="error">{error}</Toast>}
     </main>
-    {shareOpen && <SharePanel url={shareUrl} copied={copied} onCopy={copyShare} onClose={closeShare} />}
+    {shareOpen && <SharePanel url={shareUrl} calendarPublicId={id} copied={copied} onCopy={copyShare} onClose={closeShare} />}
     {pendingDoor && <RevealConfirmModal doorNumber={pendingDoor.day_number} revealDate={pendingDoor.reveal_date} onConfirm={() => revealDoor(pendingDoor)} onClose={closeRevealConfirm} busy={busy} error={error} />}
     {revealed && <WishRevealModal doorNumber={revealed.doorNumber} wish={revealed.wish} themeId={calendar?.calendar.theme_id} animation={revealed.animation} phase={revealed.animation === "first-reveal" ? revealPhase : undefined} onPhaseChange={dispatchReveal} onClose={closeWish} />}
   </AppShell>;

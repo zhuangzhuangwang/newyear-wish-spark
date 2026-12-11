@@ -55,7 +55,9 @@ test("invitation copy sends only the real friend URL and recovers when clipboard
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copy Invite Link" }).click();
   await expect(page.getByRole("status")).toContainText("Link copied! Your friends are one step away.");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shareUrl);
+  const copiedUrl = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(copiedUrl).pathname).toBe(new URL(shareUrl).pathname);
+  expect(new URL(copiedUrl).searchParams.get("via")).toBe("copy");
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new Error("clipboard denied"); } } });
@@ -82,7 +84,7 @@ test("WhatsApp and email share links encode the invitation URL; native share han
   expect(parsedEmail.searchParams.get("subject")).toContain("WishSpark New Year calendar");
   expect(parsedEmail.searchParams.get("body")).toContain(shareUrl);
   await page.getByRole("button", { name: "↗ Share" }).click();
-  await expect.poll(() => page.evaluate(() => (window as Window & { __sharePayload?: ShareData }).__sharePayload)).toMatchObject({ url: shareUrl, title: "You're invited to a WishSpark New Year calendar!" });
+  await expect.poll(() => page.evaluate(() => (window as Window & { __sharePayload?: ShareData }).__sharePayload)).toMatchObject({ url: `${shareUrl}?via=native`, title: "You're invited to a WishSpark New Year calendar!" });
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveCount(0);
 });
@@ -151,7 +153,7 @@ test("friend submission reveals a create CTA without resetting guest quota or se
   await mkdir(artifactDir, { recursive: true });
   await guestPage.screenshot({ path: `${artifactDir}/friend-submission-success-cta.png`, fullPage: true });
   await guestPage.getByRole("link", { name: "Create Your Own Calendar" }).click();
-  await expect(guestPage).toHaveURL(/\/$/);
+  await expect(guestPage).toHaveURL(new RegExp(`^http://127\\.0\\.0\\.1:8787/\\?ref=${publicId}$`));
   expect(sessions).toBe(1);
   const remaining = await guestPage.evaluate(async id => (await fetch(`/api/calendars/${id}/guest-status`, { cache: "no-store" })).json(), publicId);
   expect(remaining.data.remaining).toBe(1);
