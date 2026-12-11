@@ -1,5 +1,5 @@
 import { CALENDAR_THEMES } from "../config/calendar-themes";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 export const HOME_FAQS = [
   { question: "Is WishSpark free?", answer: "Yes. Creating a calendar and inviting people to participate are free. There is no paid plan or checkout in the current product. You can choose a visual theme, set the first reveal date, and share the calendar link without entering payment details." },
@@ -39,12 +39,39 @@ const wishIdeas = [
   { title: "Romantic Wishes", examples: ["My favorite ordinary day with you was…", "One little thing I look forward to sharing with you…"] },
 ] as const;
 
+const HOME_SECTION_LINKS = [
+  { id: "what-is-wishspark", label: "Overview" },
+  { id: "how-it-works", label: "How it works" },
+  { id: "online-calendar", label: "Online calendar" },
+  { id: "themes", label: "Themes" },
+  { id: "who-its-for", label: "Who it’s for" },
+  { id: "wish-ideas", label: "Wish ideas" },
+  { id: "faq", label: "FAQ" },
+] as const;
+
 export function HomepageEditorialContent() {
+  const [activeSection, setActiveSection] = useState<string>(HOME_SECTION_LINKS[0].id);
+
+  useEffect(() => {
+    const sections = HOME_SECTION_LINKS.map(({ id }) => document.getElementById(id)).filter((section): section is HTMLElement => section !== null);
+    const observer = new IntersectionObserver(entries => {
+      const visibleSections = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visibleSections[0]) setActiveSection(visibleSections[0].target.id);
+    }, { rootMargin: "-80px 0px -120px 0px", threshold: 0 });
+
+    sections.forEach(section => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
   return <div className="homepage-editorial" id="homepage-editorial">
     <div className="homepage-editorial__inner">
-      <nav className="homepage-editorial__jump" aria-label="On this page">
-        <a href="#what-is-wishspark">What is WishSpark?</a><a href="#how-it-works">How it works</a><a href="#themes">Themes</a><a href="#wish-ideas">Wish ideas</a><a href="#faq">FAQ</a>
-      </nav>
+      <div className="homepage-editorial__layout">
+        <nav className="homepage-editorial__jump" aria-label="Homepage sections">
+          <p className="homepage-editorial__jump-title">Explore</p>
+          <ul>{HOME_SECTION_LINKS.map(({ id, label }) => <li key={id}><a href={`#${id}`} aria-current={activeSection === id ? "location" : undefined}>{label}</a></li>)}</ul>
+        </nav>
+
+        <div className="homepage-editorial__content">
 
       <section className="homepage-section homepage-intro" id="what-is-wishspark" aria-labelledby="what-is-title">
         <p className="mw-eyebrow">A LITTLE MORE MEANING IN THE NEW YEAR</p>
@@ -63,7 +90,7 @@ export function HomepageEditorialContent() {
         </ol>
       </section>
 
-      <section className="homepage-section homepage-facts" aria-labelledby="online-calendar-title">
+      <section className="homepage-section homepage-facts" id="online-calendar" aria-labelledby="online-calendar-title">
         <div><p className="mw-eyebrow">MADE FOR SHARING</p><h2 id="online-calendar-title">Your Free Online New Year Wishes Calendar</h2><p>WishSpark is a digital advent calendar for New Year wishes and an online advent calendar for friends and family who want to share personal notes. Invite people with one link, then reveal wishes across 12 scheduled days. It works in a browser, requires no account, and is free to use.</p></div>
         <ul><li><strong>12 doors</strong><span>One calendar, with a clear daily reveal schedule.</span></li><li><strong>One share link</strong><span>Invite friends and family in the channels you already use.</span></li><li><strong>Secret until reveal</strong><span>Wish text stays protected until an eligible door is opened.</span></li></ul>
       </section>
@@ -80,7 +107,7 @@ export function HomepageEditorialContent() {
         </ul>
       </section>
 
-      <section className="homepage-section" aria-labelledby="occasions-title">
+      <section className="homepage-section" id="who-its-for" aria-labelledby="occasions-title">
         <div className="homepage-section__heading"><p className="mw-eyebrow">A SHARED RITUAL, YOUR WAY</p><h2 id="occasions-title">Who Is WishSpark For?</h2><p>Make New Year special for friends, family, and the people you want to celebrate with.</p></div>
         <ul className="homepage-occasions">
           {occasions.map((occasion, index) => <li key={occasion.title}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><h3>{occasion.title}</h3><p>{occasion.body}</p></li>)}
@@ -110,6 +137,8 @@ export function HomepageEditorialContent() {
         </div>
         <span>Free New Year wishes calendar for friends and family.</span>
       </footer>
+        </div>
+      </div>
     </div>
   </div>;
 }

@@ -54,6 +54,31 @@ test("prerendered homepage works without JavaScript and keeps FAQ details access
   await context.close();
 });
 
+test("homepage core-section anchors stay visible and follow the current section", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Homepage sections" });
+  const themesLink = nav.getByRole("link", { name: "Themes" });
+  await expect(nav.getByRole("link")).toHaveCount(7);
+  expect(await nav.evaluate(element => getComputedStyle(element).position)).toBe("sticky");
+  await themesLink.click();
+  await expect(page).toHaveURL(/#themes$/);
+  await expect(themesLink).toHaveAttribute("aria-current", "location");
+  await expect(nav).toBeInViewport();
+  await page.screenshot({ path: "e2e/artifacts/seo-homepage/homepage-anchor-desktop.png", animations: "disabled" });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const faqLink = nav.getByRole("link", { name: "FAQ" });
+  const mobileAnchorHeights = await nav.getByRole("link").evaluateAll(links => links.map(link => link.getBoundingClientRect().height));
+  expect(mobileAnchorHeights.every(height => height >= 44)).toBe(true);
+  await faqLink.click();
+  await expect(page).toHaveURL(/#faq$/);
+  await expect(faqLink).toHaveAttribute("aria-current", "location");
+  await expect(nav).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: "e2e/artifacts/seo-homepage/homepage-anchor-mobile.png", animations: "disabled" });
+});
+
 test("homepage hydrates without errors and stays responsive from small phone to desktop", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
