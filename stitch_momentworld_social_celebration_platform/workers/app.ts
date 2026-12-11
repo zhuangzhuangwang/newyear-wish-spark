@@ -119,15 +119,25 @@ async function ownerCalendar(env: Env, publicId: string) {
 function growthChannel(value: string | null | undefined): typeof GROWTH_CHANNELS[number] {
   return GROWTH_CHANNELS.find(channel => channel === value) ?? "direct";
 }
-async function recordGrowthEvent(env: Env, event: { calendarId: string; type: string; actor: "owner" | "guest" | "system"; guestId?: string | null; channel?: string | null; dedupeKey: string }): Promise<boolean> {
+export async function recordGrowthEvent(env: Env, event: { calendarId: string; type: string; actor: "owner" | "guest" | "system"; guestId?: string | null; channel?: string | null; dedupeKey: string }): Promise<boolean> {
   try {
-    await env.DB.prepare("INSERT INTO growth_events(id,calendar_id,event_type,actor_type,guest_id,channel,dedupe_key) VALUES(?,?,?,?,?,?,?) ON CONFLICT(dedupe_key) DO NOTHING")
+    const result = await env.DB.prepare("INSERT INTO growth_events(id,calendar_id,event_type,actor_type,guest_id,channel,dedupe_key) VALUES(?,?,?,?,?,?,?) ON CONFLICT(dedupe_key) DO NOTHING")
       .bind(uuid(), event.calendarId, event.type, event.actor, event.guestId ?? null, event.channel ?? null, event.dedupeKey).run();
-    return true;
+    return result.meta.changes > 0;
   } catch (error) {
     console.error(JSON.stringify({ event: "growth_event_write_failed", eventType: event.type, errorType: error instanceof Error ? error.name : "UnknownError" }));
     return false;
   }
+}
+export async function resolveVerifiedReferral(
+  publicId: unknown,
+  findCalendar: (publicId: string) => Promise<{ id: string } | null>,
+  hasCalendarGuest: (publicId: string, calendarId: string) => Promise<boolean>,
+): Promise<string | null> {
+  if (typeof publicId !== "string" || !/^[a-f0-9]{32}$/.test(publicId)) return null;
+  const calendar = await findCalendar(publicId);
+  if (!calendar || !await hasCalendarGuest(publicId, calendar.id)) return null;
+  return calendar.id;
 }
 function socialCalendarHtml(response: Response, env: Env, publicId: string, calendar: { title: string; owner_name: string; theme_id: string }): Response {
   const title = `${calendar.owner_name} invited you to ${calendar.title} | WishSpark`;
@@ -212,13 +222,11 @@ export default {
         const body = await jsonBody<any>(req);
         if (!validCalendarBody(body)) return fail("invalid_input", 400, "Calendar fields, timezone, or start date are invalid.");
         if (!await verifyTurnstile(env, body.turnstileToken, req)) return fail(env.TURNSTILE_SECRET ? "turnstile_failed" : "turnstile_unavailable", 403, "Complete the security check and try again.");
-        let referralCalendarId: string | null = null;
-        if (body.referralPublicId !== undefined && body.referralPublicId !== null && body.referralPublicId !== "") {
-          if (typeof body.referralPublicId !== "string" || !/^[a-f0-9]{32}$/.test(body.referralPublicId)) return fail("invalid_input", 400, "The referral calendar is invalid.");
-          const referral = await env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(body.referralPublicId).first<{ id: string }>();
-          if (!referral) return fail("invalid_input", 400, "The referral calendar is invalid.");
-          referralCalendarId = referral.id;
-        }
+        const referralCalendarId = await resolveVerifiedReferral(
+          body.referralPublicId,
+          async publicId => env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(publicId).first<{ id: string }>(),
+          async (publicId, calendarId) => Boolean(await guestId(req, env, publicId, calendarId)),
+        );
         const calendarId = uuid();
         const publicId = uuid().replaceAll("-", "");
         const token = b64(crypto.getRandomValues(new Uint8Array(32)).buffer);

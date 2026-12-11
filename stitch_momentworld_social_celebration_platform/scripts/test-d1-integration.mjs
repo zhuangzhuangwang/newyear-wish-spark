@@ -22,8 +22,8 @@ function cookie(response) {
   assert.ok(header, "Expected an HttpOnly session cookie");
   return header.split(";")[0];
 }
-async function createCalendar(startDate = new Date().toISOString().slice(0, 10), themeId = "midnight-gold-fireworks", referralPublicId) {
-  const response = await call("/api/calendars", { method: "POST", headers: { "cf-connecting-ip": crypto.randomUUID() }, body: JSON.stringify({ ownerName: "D1 integration", title: `Phase 1 verification ${themeId}`, themeId, timezone: "UTC", startDate, ...(referralPublicId ? { referralPublicId } : {}) }) });
+async function createCalendar(startDate = new Date().toISOString().slice(0, 10), themeId = "midnight-gold-fireworks", referralPublicId, referralCookie) {
+  const response = await call("/api/calendars", { method: "POST", headers: { "cf-connecting-ip": crypto.randomUUID(), ...(referralCookie ? { cookie: referralCookie } : {}) }, body: JSON.stringify({ ownerName: "D1 integration", title: `Phase 1 verification ${themeId}`, themeId, timezone: "UTC", startDate, ...(referralPublicId !== undefined ? { referralPublicId } : {}) }) });
   assert.equal(response.status, 201);
   const result = await response.json();
   return { id: result.data.calendar.publicId, ownerCookie: cookie(response) };
@@ -182,8 +182,11 @@ async function main() {
   assert.equal(forbiddenEvent.status, 403);
   const repeatedClickId = crypto.randomUUID();
   const clickEvent = { type: "share_clicked", channel: "whatsapp", eventId: repeatedClickId };
-  assert.equal((await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify(clickEvent) })).status, 202);
-  await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify(clickEvent) });
+  const firstClick = await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify(clickEvent) });
+  assert.equal(firstClick.status, 202);
+  assert.equal((await firstClick.json()).data.recorded, true);
+  const duplicateClick = await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify(clickEvent) });
+  assert.equal((await duplicateClick.json()).data.recorded, false);
   const invalidEvent = await call(`/api/calendars/${growthCalendar.id}/events`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie }, body: JSON.stringify({ type: "wish_submitted", channel: "nonsense", eventId: crypto.randomUUID() }) });
   assert.equal(invalidEvent.status, 400);
   const growthGuestResponse = await call(`/api/calendars/${growthCalendar.id}/guest-session?via=email`, { method: "POST" });
@@ -196,9 +199,15 @@ async function main() {
   const growthReveal = await call(`/api/calendars/${growthCalendar.id}/doors/${growthDoor.id}/reveal`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie } });
   assert.equal(growthReveal.status, 200);
   assert.equal((await call(`/api/calendars/${growthCalendar.id}/doors/${growthDoor.id}/reveal`, { method: "POST", headers: { cookie: growthCalendar.ownerCookie } })).status, 200);
-  const referredCalendar = await createCalendar(undefined, "house", growthCalendar.id);
-  const invalidReferral = await call("/api/calendars", { method: "POST", body: JSON.stringify({ ownerName: "Invalid ref", title: "Invalid referral", themeId: "house", timezone: "UTC", startDate: new Date().toISOString().slice(0, 10), referralPublicId: "0".repeat(32) }) });
-  assert.equal(invalidReferral.status, 400);
+  const referredCalendar = await createCalendar(undefined, "house", growthCalendar.id, growthGuestCookie);
+  const missingGuestReferral = await createCalendar(undefined, "house", growthCalendar.id);
+  const crossCalendarGuest = cookie(await guestSession(calendar.id));
+  const crossGuestReferral = await createCalendar(undefined, "house", growthCalendar.id, crossCalendarGuest);
+  const forgedGuest = `mw_guest_${growthCalendar.id}=forged.guest.cookie`;
+  const forgedGuestReferral = await createCalendar(undefined, "house", growthCalendar.id, forgedGuest);
+  const invalidIdReferral = await createCalendar(undefined, "house", "not-a-public-id");
+  const nonexistentReferral = await createCalendar(undefined, "house", "0".repeat(32));
+  const plainCalendar = await createCalendar(undefined, "house");
   const growthOwner = (await (await call(`/api/calendars/${growthCalendar.id}/owner`, { headers: { cookie: growthCalendar.ownerCookie } })).json()).data;
   const growthMetricsResponse = await call(`/api/calendars/${growthCalendar.id}/analytics`, { headers: { cookie: growthCalendar.ownerCookie } });
   assert.equal(growthMetricsResponse.status, 200);
@@ -213,6 +222,16 @@ async function main() {
   assert.equal(unauthorizedAnalytics.status, 403);
   const referredOwner = (await (await call(`/api/calendars/${referredCalendar.id}/owner`, { headers: { cookie: referredCalendar.ownerCookie } })).json()).data;
   assert.equal(referredOwner.calendar.referral_calendar_id, growthOwner.calendar.id);
+  for (const untrusted of [missingGuestReferral, crossGuestReferral, forgedGuestReferral, invalidIdReferral, nonexistentReferral, plainCalendar]) {
+    const owner = (await (await call(`/api/calendars/${untrusted.id}/owner`, { headers: { cookie: untrusted.ownerCookie } })).json()).data;
+    assert.equal(owner.calendar.referral_calendar_id, null, "an invalid or unauthenticated referral must not be attributed");
+  }
+  const emptyAnalyticsResponse = await call(`/api/calendars/${plainCalendar.id}/analytics`, { headers: { cookie: plainCalendar.ownerCookie } });
+  assert.equal(emptyAnalyticsResponse.status, 200);
+  const emptyAnalytics = (await emptyAnalyticsResponse.json()).data;
+  assert.deepEqual(emptyAnalytics.conversions, { shareToVisit: 0, visitToWish: 0, visitToCalendar: 0 });
+  assert.ok(Object.values(emptyAnalytics.metrics).every(value => Number.isFinite(value)));
+  assert.ok(!JSON.stringify(emptyAnalytics).includes("guest_id"));
   const partyResponse = await call(`/party/${growthCalendar.id}`);
   assert.equal(partyResponse.status, 200);
   const partyHtml = await partyResponse.text();
@@ -224,6 +243,6 @@ async function main() {
   assert.ok(!partyHtml.includes("Growth pipeline secret"));
   const ogAsset = await call("/assets/og/midnight-gold-fireworks.jpg");
   assert.equal(ogAsset.status, 200);
-  console.log("Real local D1 integration passed: core security and quota regressions; health/body-cap; growth event actor/channel validation and dedupe; visitor/wish/reveal pipeline; referral attribution; owner analytics; dynamic private OG metadata and theme image.");
+  console.log("Real local D1 integration passed: core security and quota regressions; health/body-cap; growth event actor/channel validation and duplicate result; visitor/wish/reveal pipeline; valid, missing, forged, cross-calendar, malformed and nonexistent referral attribution; owner analytics; dynamic private OG metadata and theme image.");
 }
 try { await main(); } finally { server.kill("SIGTERM"); }
