@@ -9,10 +9,6 @@ database_name = "momentworld"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "drizzle"
 
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "momentworld-media"
-
 [vars]
 APP_ENV = "development"
 PUBLIC_ORIGIN = "http://localhost:5173"
@@ -25,18 +21,16 @@ binding = "DB"
 database_name = "momentworld-staging"
 database_id = "REPLACE_WITH_STAGING_D1_DATABASE_ID"
 migrations_dir = "drizzle"
-[[env.staging.r2_buckets]]
-binding = "MEDIA"
-bucket_name = "momentworld-staging-media"
-
 [env.production]
 name = "momentworld"
-vars = { APP_ENV = "production", PUBLIC_ORIGIN = "https://momentworld.example" }
+workers_dev = false
+# Temporarily disabled at the user's request; restore to true when testing ends.
+vars = { APP_ENV = "production", PUBLIC_ORIGIN = "https://newyear.wishspark.party", TURNSTILE_ENABLED = "false" }
 [[env.production.d1_databases]]
 binding = "DB"
-database_name = "momentworld"
-database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+database_name = "momentworld-production"
+database_id = "a8b59a3c-02ca-42c9-b605-6e24ac8f5199"
 migrations_dir = "drizzle"
-[[env.production.r2_buckets]]
-binding = "MEDIA"
-bucket_name = "momentworld-media"
+[[env.production.routes]]
+pattern = "newyear.wishspark.party"
+custom_domain = true

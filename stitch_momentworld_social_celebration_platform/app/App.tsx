@@ -1,7 +1,6 @@
-import { BrowserRouter, Link, Route, Routes } from "react-router";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { CreateCalendarPage } from "./pages/CreateCalendarPage";
 import { FriendCalendarPage } from "./pages/FriendCalendarPage";
-import { HomePage } from "./pages/HomePage";
 import { OwnerCalendarPage } from "./pages/OwnerCalendarPage";
 import { AppShell } from "./components/common/AppShell";
 
@@ -11,8 +10,8 @@ function NotFoundPage() {
 
 export function App() {
   return <BrowserRouter><Routes>
-    <Route path="/" element={<HomePage />} />
-    <Route path="/create" element={<CreateCalendarPage />} />
+    <Route path="/" element={<CreateCalendarPage />} />
+    <Route path="/create" element={<Navigate to="/" replace />} />
     <Route path="/owner/:id" element={<OwnerCalendarPage />} />
     <Route path="/party/:id" element={<FriendCalendarPage />} />
     <Route path="*" element={<NotFoundPage />} />

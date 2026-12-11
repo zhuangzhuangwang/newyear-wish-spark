@@ -1,6 +1,7 @@
+import type { CSSProperties } from "react";
 import type { CalendarDoor, ContentStatus, RevealStatus } from "../../types/calendar";
+import { getCalendarTheme, getThemeDoorArtStyle, type CalendarThemeId } from "../../config/calendar-themes";
 import { Button } from "../common/Button";
-import { DoorNumber } from "./DoorNumber";
 import { DoorState, DoorStateDetail, resolveDoorState } from "./DoorState";
 
 export interface DoorCardProps {
@@ -14,9 +15,11 @@ export interface DoorCardProps {
   onReveal?: () => void;
   canSelect?: boolean;
   mode?: "owner" | "friend";
+  themeId?: CalendarThemeId;
 }
 
-export function DoorCard({ doorNumber, revealDate, contentStatus, revealStatus, canReveal, sender, onSelect, onReveal, canSelect = true, mode = "owner" }: DoorCardProps) {
+export function DoorCard({ doorNumber, revealDate, contentStatus, revealStatus, canReveal, sender, onSelect, onReveal, canSelect = true, mode = "owner", themeId = "midnight-gold-fireworks" }: DoorCardProps) {
+  const theme = getCalendarTheme(themeId);
   const state = resolveDoorState(contentStatus, revealStatus, canReveal);
   const isActionable = state === "ready" ? !!onReveal : state === "revealed" ? !!onSelect : state === "empty" && mode === "friend" && canSelect ? !!onSelect : false;
   const action = state === "ready" ? "Reveal wish" : state === "revealed" ? mode === "owner" ? "Read wish" : "Read surprise" : state === "empty" && mode === "friend" ? "Leave a wish" : state === "locked" ? `Opens ${revealDate}` : "Waiting for a wish";
@@ -24,16 +27,18 @@ export function DoorCard({ doorNumber, revealDate, contentStatus, revealStatus, 
     if (state === "ready") onReveal?.();
     else onSelect?.();
   }
-  return <article className={`door-card door-card--${state}`} data-door-number={doorNumber} data-state={state}>
+  const stateImage = theme.doorStates?.[state === "empty" ? "available" : state === "ready" ? "hover" : state === "revealed" ? "revealed" : "locked"] ?? theme.doorImage;
+  const artStyle = getThemeDoorArtStyle(theme) as CSSProperties;
+  return <article className={`door-card door-card--${state}`} data-theme={theme.id} data-door-number={doorNumber} data-state={state}>
     <button className="door-card__action" type="button" onClick={activate} disabled={!isActionable} aria-label={`Door ${doorNumber}, ${state}. ${action}. Reveal date ${revealDate}.`}>
-      <span className="door-card__wood" aria-hidden="true"><span className="door-card__plank" /><span className="door-card__plank" /><span className="door-card__plank" /><span className="door-card__handle" /></span>
-      <DoorNumber value={doorNumber} />
+      <img className="door-card__image" src={stateImage} alt="" aria-hidden="true" style={artStyle} />
+      {theme.doorStates?.hover && <img className="door-card__hover-image" src={theme.doorStates.hover} alt="" aria-hidden="true" />}
       <DoorState state={state} />
     </button>
-    <div className="door-card__footer"><DoorStateDetail state={state} revealDate={revealDate} sender={sender} mode={mode} />{isActionable && <Button variant="outline" className="door-card__footer-action" type="button" onClick={activate}>{action}</Button>}</div>
+    <div className="door-card__footer"><DoorStateDetail state={state} sender={sender} mode={mode} />{isActionable && <Button variant="outline" className="door-card__footer-action" type="button" onClick={activate}>{action}</Button>}</div>
   </article>;
 }
 
-export function DoorCardFromRecord({ door, today, onSelect, onReveal, canSelect, mode }: { door: CalendarDoor; today: string; onSelect?: (door: CalendarDoor) => void; onReveal?: (door: CalendarDoor) => void; canSelect?: boolean; mode?: "owner" | "friend" }) {
-  return <DoorCard doorNumber={door.day_number} revealDate={door.reveal_date} contentStatus={door.contentStatus} revealStatus={door.revealStatus} canReveal={door.contentStatus === "filled" && door.reveal_date <= today} sender={door.sender ?? null} canSelect={canSelect} mode={mode} onSelect={onSelect ? () => onSelect(door) : undefined} onReveal={onReveal ? () => onReveal(door) : undefined} />;
+export function DoorCardFromRecord({ door, today, onSelect, onReveal, canSelect, mode, themeId }: { door: CalendarDoor; today: string; onSelect?: (door: CalendarDoor) => void; onReveal?: (door: CalendarDoor) => void; canSelect?: boolean; mode?: "owner" | "friend"; themeId?: CalendarThemeId }) {
+  return <DoorCard doorNumber={door.day_number} revealDate={door.reveal_date} contentStatus={door.contentStatus} revealStatus={door.revealStatus} canReveal={door.contentStatus === "filled" && door.reveal_date <= today} sender={door.sender ?? null} canSelect={canSelect} mode={mode} themeId={themeId} onSelect={onSelect ? () => onSelect(door) : undefined} onReveal={onReveal ? () => onReveal(door) : undefined} />;
 }

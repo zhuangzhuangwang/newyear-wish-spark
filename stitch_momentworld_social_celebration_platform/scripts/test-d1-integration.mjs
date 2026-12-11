@@ -22,8 +22,8 @@ function cookie(response) {
   assert.ok(header, "Expected an HttpOnly session cookie");
   return header.split(";")[0];
 }
-async function createCalendar(startDate = new Date().toISOString().slice(0, 10)) {
-  const response = await call("/api/calendars", { method: "POST", headers: { "cf-connecting-ip": crypto.randomUUID() }, body: JSON.stringify({ ownerName: "D1 integration", title: "Phase 1 verification", themeId: "ny", timezone: "UTC", startDate }) });
+async function createCalendar(startDate = new Date().toISOString().slice(0, 10), themeId = "midnight-gold-fireworks") {
+  const response = await call("/api/calendars", { method: "POST", headers: { "cf-connecting-ip": crypto.randomUUID() }, body: JSON.stringify({ ownerName: "D1 integration", title: `Phase 1 verification ${themeId}`, themeId, timezone: "UTC", startDate }) });
   assert.equal(response.status, 201);
   const result = await response.json();
   return { id: result.data.calendar.publicId, ownerCookie: cookie(response) };
@@ -38,6 +38,12 @@ async function main() {
   await waitForWorker();
   const invalid = await call("/api/calendars", { method: "POST", body: JSON.stringify({ ownerName: "", title: "", themeId: "bad", timezone: "Mars/Nope", startDate: "2026-02-30" }) });
   assert.equal(invalid.status, 400);
+  for (const themeId of ["house", "graduation", "midnight-gold-fireworks", "snow-crystal-wishes", "red-envelope-festival", "wish-lantern-garden", "golden-celebration", "cozy-cabin-winter"]) {
+    const themed = await createCalendar(undefined, themeId);
+    const data = (await (await call(`/api/calendars/${themed.id}`)).json()).data;
+    assert.equal(data.calendar.theme_id, themeId, `D1 persisted the selected theme ${themeId}`);
+    assert.equal(data.doors.length, 12);
+  }
   const calendar = await createCalendar();
   const publicResponse = await call(`/api/calendars/${calendar.id}`);
   const publicData = (await publicResponse.json()).data;

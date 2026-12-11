@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useParams } from "react-router";
 import { DoorGrid } from "../components/calendar/DoorGrid";
 import { Button } from "../components/common/Button";
@@ -12,8 +12,7 @@ import { usePrivatePage } from "../components/common/usePrivatePage";
 import { api, copyText } from "../lib/api";
 import { revealReducer } from "../lib/reveal-state";
 import type { CalendarDoor, OwnerCalendar, PublicRevealedWish, RevealedWish } from "../types/calendar";
-
-const themeLabels: Record<string, string> = { ny: "New Year", house: "Cozy House", valentine: "Valentine", graduation: "Graduation" };
+import { getCalendarTheme } from "../config/calendar-themes";
 type RevealView = { doorNumber: number; wish: RevealedWish; animation: "first-reveal" | "read" };
 
 export function OwnerCalendarPage() {
@@ -150,9 +149,11 @@ export function OwnerCalendarPage() {
 
   if (!calendar) return <AppShell compact><main className="page-message" aria-busy={!error}>{error ? <><h1>Your calendar could not be opened</h1><p role="alert">{error}</p><Button variant="outline" onClick={() => { setError(""); load().catch(cause => setError(cause instanceof Error ? cause.message : "Owner access could not be verified.")); }}>Try again</Button></> : <><span className="loading-orbit" aria-hidden="true" /><p>Gathering your wishes…</p></>}</main></AppShell>;
 
+  const theme = getCalendarTheme(calendar.calendar.theme_id);
+  const themePageStyle = { "--theme-scene": theme.sceneImages?.[0] ? `url("${theme.sceneImages[0]}")` : "none", "--theme-page-bg": theme.background } as CSSProperties;
   return <AppShell compact hideHeader>
-    <main className="owner-page">
-      <OwnerHeader title={calendar.calendar.title} theme={themeLabels[calendar.calendar.theme_id] ?? "Celebration"} onShare={openShare} />
+    <main className="owner-page themed-calendar-page" data-theme={theme.id} style={themePageStyle}>
+      <OwnerHeader title={calendar.calendar.title} theme={theme.name} onShare={openShare} />
       <section className="owner-hero">
         <div className="owner-hero__title"><p className="mw-eyebrow">YOUR CELEBRATION CALENDAR</p><h1>{calendar.calendar.title}</h1><p>Secret wishes, waiting behind twelve little doors.</p></div>
         <OwnerCalendarSettings title={title} ownerName={calendar.calendar.owner_name} timezone={calendar.calendar.timezone} startDate={calendar.calendar.start_date} busy={busy} onTitleChange={setTitle} onSave={saveTitle} />
@@ -166,13 +167,13 @@ export function OwnerCalendarPage() {
 
     <section className="doors-section" aria-labelledby="doors-heading">
         <div className="doors-section__heading"><div><p className="mw-eyebrow">THE WAITING ROOM</p><h2 id="doors-heading">Twelve days of little wonders</h2></div><div className="doors-section__tools"><p>Each door opens on its own day</p><Button variant="outline" onClick={() => { void refreshCalendar(); }} disabled={refreshing || busy} aria-label="Refresh calendar">{refreshing ? "Refreshing…" : "↻ Refresh"}</Button></div></div>
-        {calendar.doors.length ? <DoorGrid doors={calendar.doors} today={calendar.today} onSelect={readRevealed} onReveal={askReveal} /> : <div className="calendar-empty"><span aria-hidden="true">✧</span><h3>Your doors are on their way</h3><p>Refresh in a moment to see your twelve doors.</p></div>}
+        {calendar.doors.length ? <DoorGrid doors={calendar.doors} today={calendar.today} themeId={calendar.calendar.theme_id} onSelect={readRevealed} onReveal={askReveal} /> : <div className="calendar-empty"><span aria-hidden="true">✧</span><h3>Your doors are on their way</h3><p>Refresh in a moment to see your twelve doors.</p></div>}
       </section>
       <div className="owner-sticky-actions"><Button variant="outline" onClick={openShare}>↗ Share</Button><Button onClick={() => readyDoors[0] && askReveal(readyDoors[0])} disabled={!readyDoors.length || busy}>{readyDoors.length ? "Open today" : "No wish ready"}</Button></div>
       {notice && <Toast>{notice}</Toast>}{error && <Toast tone="error">{error}</Toast>}
     </main>
     {shareOpen && <SharePanel url={shareUrl} copied={copied} onCopy={copyShare} onClose={closeShare} />}
     {pendingDoor && <RevealConfirmModal doorNumber={pendingDoor.day_number} revealDate={pendingDoor.reveal_date} onConfirm={() => revealDoor(pendingDoor)} onClose={closeRevealConfirm} busy={busy} error={error} />}
-    {revealed && <WishRevealModal doorNumber={revealed.doorNumber} wish={revealed.wish} animation={revealed.animation} phase={revealed.animation === "first-reveal" ? revealPhase : undefined} onPhaseChange={dispatchReveal} onClose={closeWish} />}
+    {revealed && <WishRevealModal doorNumber={revealed.doorNumber} wish={revealed.wish} themeId={calendar?.calendar.theme_id} animation={revealed.animation} phase={revealed.animation === "first-reveal" ? revealPhase : undefined} onPhaseChange={dispatchReveal} onClose={closeWish} />}
   </AppShell>;
 }

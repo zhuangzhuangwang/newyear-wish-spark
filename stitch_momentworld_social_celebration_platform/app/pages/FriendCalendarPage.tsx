@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { AppShell } from "../components/common/AppShell";
 import { Button } from "../components/common/Button";
@@ -10,6 +10,7 @@ import { api, copyText } from "../lib/api";
 import { guestQuotaLabel } from "../lib/calendar";
 import type { CalendarDoor, PublicCalendar, PublicRevealedWish } from "../types/calendar";
 import { usePrivatePage } from "../components/common/usePrivatePage";
+import { getCalendarTheme } from "../config/calendar-themes";
 
 const stickers = ["star", "heart", "gift", "snowflake", "sparkle", "bell"] as const;
 type WishDraft = { senderName: string; message: string; stickerId: typeof stickers[number]; anonymous: boolean };
@@ -176,13 +177,15 @@ export function FriendCalendarPage() {
     {error ? <><h1>We could not open this calendar</h1><p role="alert">{error}</p><Button variant="outline" onClick={() => { setError(""); load().catch(cause => setError(cause instanceof Error ? cause.message : "Calendar could not be loaded.")); }}>Try again</Button></> : <><span className="loading-orbit" aria-hidden="true" /><p>Opening your calendar…</p></>}
   </main></AppShell>;
 
-  return <AppShell compact><main className="friend-page">
+  const theme = getCalendarTheme(data.calendar.theme_id);
+  const themePageStyle = { "--theme-scene": theme.sceneImages?.[0] ? `url("${theme.sceneImages[0]}")` : "none", "--theme-page-bg": theme.background } as CSSProperties;
+  return <AppShell compact><main className="friend-page themed-calendar-page" data-theme={theme.id} style={themePageStyle}>
     <p className="mw-eyebrow">YOU’RE INVITED</p>
     <h1>{data.calendar.title}</h1>
     <p className="friend-page__invite"><strong>{data.calendar.owner_name}</strong> invited you to leave a little surprise.</p>
     <div className="friend-quota" aria-live="polite"><p className="quota-pill"><span aria-hidden="true">✦</span><strong>{guestQuotaLabel(remaining)}</strong></p><span>Shared browser identity limit</span></div>
-    <DoorGrid doors={data.doors} today="" mode="friend" canSubmit={remaining !== null && remaining > 0} onSelect={door => { void selectDoor(door); }} />
-    {wishSubmitted && <section className="friend-create-cta" aria-labelledby="friend-create-cta-title"><div><p className="mw-eyebrow">PASS THE MAGIC ON</p><h2 id="friend-create-cta-title">Loved leaving a little surprise?</h2><p>Create your own calendar and invite your friends to join.</p></div><Link className="mw-button mw-button--gold" to="/create">Create Your Own Calendar <span aria-hidden="true">→</span></Link></section>}
+    <DoorGrid doors={data.doors} today="" mode="friend" themeId={data.calendar.theme_id} canSubmit={remaining !== null && remaining > 0} onSelect={door => { void selectDoor(door); }} />
+    {wishSubmitted && <section className="friend-create-cta" aria-labelledby="friend-create-cta-title"><div><p className="mw-eyebrow">PASS THE MAGIC ON</p><h2 id="friend-create-cta-title">Loved leaving a little surprise?</h2><p>Create your own calendar and invite your friends to join.</p></div><Link className="mw-button mw-button--gold" to="/">Create Your Own Calendar <span aria-hidden="true">→</span></Link></section>}
     {readingDoor && <p className="friend-page__reading" role="status">Opening the revealed surprise…</p>}
     <div className="friend-actions"><Button variant="outline" onClick={() => { void refreshCalendar(); }} disabled={refreshing} aria-label="Refresh calendar">{refreshing ? "Refreshing…" : "↻ Refresh"}</Button><Button variant="outline" onClick={share}>↗ Share calendar</Button></div>
     {notice && <Toast>{notice}</Toast>}{error && !selected && <Toast tone="error">{error}</Toast>}
@@ -198,7 +201,7 @@ export function FriendCalendarPage() {
       {error && <p className="mw-error" role="alert">{error}</p>}
     </form>
   </Modal>}
-  {revealed && <WishRevealModal doorNumber={revealed.doorNumber} wish={revealed} onClose={closeRevealed} />}
+  {revealed && <WishRevealModal doorNumber={revealed.doorNumber} wish={revealed} themeId={data?.calendar.theme_id} onClose={closeRevealed} />}
   {manualShare && <Modal title="Copy your calendar link" onClose={closeManualShare}><div className="share-panel"><p>Copy this invitation link to share the calendar with friends.</p><label>Your calendar link<input ref={shareInput} aria-label="Your calendar link" readOnly value={window.location.href} onFocus={event => event.currentTarget.select()} /></label><div className="modal-actions"><Button variant="outline" onClick={closeManualShare}>Done</Button></div></div></Modal>}
   </AppShell>;
 }

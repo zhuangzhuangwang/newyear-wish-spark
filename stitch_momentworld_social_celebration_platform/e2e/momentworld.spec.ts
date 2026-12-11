@@ -9,10 +9,8 @@ const api = (page: Page, path: string, init?: RequestInit) => page.evaluate(asyn
 
 async function createCalendar(page: Page, title = "Phase 2.2 Friend Calendar") {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /A little magic/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your calendar" })).toBeVisible();
   const originalTitle = await page.title();
-  await page.getByRole("link", { name: /Create (?:your|my) calendar/i }).first().click();
-  await expect(page).toHaveURL(/\/create$/);
   await page.getByLabel("Your Name").fill("Phase 2.2 Owner");
   await page.getByLabel("Calendar Name").fill(title);
   await page.getByRole("radio", { name: /Cozy House/i }).check();
@@ -23,7 +21,7 @@ async function createCalendar(page: Page, title = "Phase 2.2 Friend Calendar") {
   await page.getByRole("link", { name: "Open My Calendar" }).click();
   await expect(page).toHaveURL(/\/owner\/[a-f0-9]+$/);
   const publicId = new URL(page.url()).pathname.split("/").at(-1)!;
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expect(page.locator(".door-card")).toHaveCount(12);
   const ownerCookie = (await page.context().cookies()).find(cookie => cookie.name === `mw_owner_${publicId}`);
   expect(ownerCookie).toBeTruthy();
@@ -213,11 +211,8 @@ test("friend submits, owner refreshes and reveals, friends read shared wish, met
   await guest.page.screenshot({ path: "e2e/artifacts/phase-2-2-1/friend-mobile-390.png", fullPage: true });
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/create$/);
+  await expect(page).toHaveURL(/\/$/);
   expect(await page.title()).toBe(originalTitle);
-  expect(await page.locator('meta[name="robots"]').count()).toBe(0);
-  await page.goBack();
-  await expect(page).toHaveURL("/");
   expect(await page.locator('meta[name="robots"]').count()).toBe(0);
   expect(await page.locator('meta[name="robots"]').count()).toBeLessThanOrEqual(1);
   await guest.context.close();

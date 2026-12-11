@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
 async function openCreate(page: Page) {
-  await page.goto("/create");
+  await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Create your calendar" })).toBeVisible();
 }
 
@@ -27,10 +27,13 @@ test("creation form loads with existing API fields and an inert twelve-door prev
   await expect(page.getByLabel("Calendar Name")).toHaveAttribute("maxlength", "80");
   await expect(page.getByLabel("First Reveal Date")).toHaveAttribute("min");
   await expect(page.getByLabel("Calendar Time Zone")).toBeVisible();
-  await expect(page.getByRole("radiogroup", { name: "Celebration theme" }).getByRole("radio")).toHaveCount(4);
+  await expect(page.getByRole("radiogroup", { name: "Celebration theme" }).getByRole("radio")).toHaveCount(8);
   await expect(page.locator(".calendar-live-preview__door")).toHaveCount(12);
-  await expect(page.locator(".calendar-live-preview__door time")).toHaveCount(12);
-  await expect(page.locator(".calendar-live-preview__plaque strong")).toHaveText("Your calendar name");
+  await expect(page.locator(".calendar-live-preview__door .door-number")).toHaveCount(0);
+  await expect(page.locator(".calendar-live-preview__door-face .door-number")).toHaveCount(0);
+  await expect(page.locator(".calendar-live-preview__door time")).toHaveCount(0);
+  await expect(page.locator(".calendar-live-preview__meta time")).toHaveCount(2);
+  await expect(page.locator(".calendar-live-preview__meta h2")).toHaveText("Your calendar name");
   await expect(page.getByText("Local development uses the Worker’s local Turnstile test path.")).toBeVisible();
   expect(apiRequests).toEqual([]);
 });
@@ -52,14 +55,18 @@ test("required fields show associated errors and length limits are enforced", as
   await expect(page.getByLabel("Calendar Name")).toHaveJSProperty("maxLength", 80);
 });
 
-test("all four themes update radio state and preview, including keyboard selection", async ({ page }) => {
+test("all eight themes update radio state and preview, including keyboard selection", async ({ page }) => {
   await openCreate(page);
   const group = page.getByRole("radiogroup", { name: "Celebration theme" });
   const themes = [
-    { label: "New Year", id: "ny" },
     { label: "Cozy House", id: "house" },
-    { label: "Valentine’s Day", id: "valentine" },
     { label: "Graduation", id: "graduation" },
+    { label: "Midnight Gold Fireworks", id: "midnight-gold-fireworks" },
+    { label: "Snow Crystal Wishes", id: "snow-crystal-wishes" },
+    { label: "Red Envelope Festival", id: "red-envelope-festival" },
+    { label: "Wish Lantern Garden", id: "wish-lantern-garden" },
+    { label: "Golden Celebration", id: "golden-celebration" },
+    { label: "Cozy Cabin Winter", id: "cozy-cabin-winter" },
   ];
   for (const theme of themes) {
     const radio = group.getByRole("radio", { name: new RegExp(theme.label, "i") });
@@ -67,35 +74,38 @@ test("all four themes update radio state and preview, including keyboard selecti
     await expect(radio).toHaveAttribute("aria-checked", "true");
     await expect(page.locator(".calendar-live-preview")).toHaveAttribute("data-theme", theme.id);
   }
-  await group.getByRole("radio", { name: /New Year/i }).focus();
+  await group.getByRole("radio", { name: /Cozy House/i }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(group.getByRole("radio", { name: /Cozy House/i })).toBeChecked();
+  await expect(group.getByRole("radio", { name: /Graduation/i })).toBeChecked();
 });
 
-test("calendar name and reveal date changes immediately update all preview doors", async ({ page }) => {
+test("calendar name and reveal date changes update the calendar-level date range", async ({ page }) => {
   await openCreate(page);
   await page.getByLabel("Calendar Name").fill("December's Little Wonders");
-  await expect(page.locator(".calendar-live-preview__plaque strong")).toHaveText("December's Little Wonders");
+  await expect(page.locator(".calendar-live-preview__meta h2")).toHaveText("December's Little Wonders");
 
   await page.getByLabel("First Reveal Date").fill("2026-12-31");
-  const dates = await page.locator(".calendar-live-preview__door time").evaluateAll(elements => elements.map(element => (element as HTMLTimeElement).dateTime));
-  expect(dates).toEqual(["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10", "2027-01-11"]);
-  await expect(page.locator(".calendar-live-preview__door time").nth(1)).toHaveText("Jan 1");
+  const range = page.locator(".calendar-live-preview__meta time");
+  await expect(range).toHaveCount(2);
+  await expect(range.nth(0)).toHaveAttribute("datetime", "2026-12-31");
+  await expect(range.nth(1)).toHaveAttribute("datetime", "2027-01-11");
+  await expect(range.nth(1)).toHaveText("Jan 11");
+  await expect(page.locator(".calendar-live-preview__door time")).toHaveCount(0);
 });
 
-test("date-only labels stay the same in UTC-8, UTC, and UTC+8 browsers", async ({ browser }: { browser: Browser }) => {
+test("calendar-level date range stays the same in UTC-8, UTC, and UTC+8 browsers", async ({ browser }: { browser: Browser }) => {
   const results: string[][] = [];
   for (const timezoneId of ["America/Los_Angeles", "UTC", "Asia/Shanghai"]) {
     const context = await browser.newContext({ baseURL: "http://127.0.0.1:8787", timezoneId });
     const page = await context.newPage();
     await openCreate(page);
     await page.getByLabel("First Reveal Date").fill("2026-12-31");
-    results.push(await page.locator(".calendar-live-preview__door time").evaluateAll(elements => elements.map(element => (element as HTMLTimeElement).dateTime)));
+    results.push(await page.locator(".calendar-live-preview__meta time").evaluateAll(elements => elements.map(element => (element as HTMLTimeElement).dateTime)));
     await context.close();
   }
   expect(results[0]).toEqual(results[1]);
   expect(results[1]).toEqual(results[2]);
-  expect(results[0]).toHaveLength(12);
+  expect(results[0]).toEqual(["2026-12-31", "2027-01-11"]);
 });
 
 test("invalid time zones are rejected before any calendar API request", async ({ page }) => {
@@ -254,7 +264,7 @@ test("saves real creation, theme, preview, and validation screenshots", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCreate(page);
   await page.screenshot({ path: "e2e/artifacts/phase-2-4/create-desktop-1440.png", fullPage: true });
-  await page.getByRole("radio", { name: /Valentine’s Day/i }).check();
+  await page.getByRole("radio", { name: /Wish Lantern Garden/i }).check();
   await page.screenshot({ path: "e2e/artifacts/phase-2-4/theme-selection.png", fullPage: true });
   await page.getByLabel("Calendar Name").fill("Winter's First Light");
   await page.getByLabel("First Reveal Date").fill("2026-12-31");

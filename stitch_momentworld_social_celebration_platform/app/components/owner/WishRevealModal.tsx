@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useId, useReducer } from "react";
 import type { RevealedWish } from "../../types/calendar";
+import { getCalendarTheme, type CalendarThemeId } from "../../config/calendar-themes";
 import { revealDurations, revealReducer, type RevealEvent, type RevealPhase } from "../../lib/reveal-state";
 import { Button } from "../common/Button";
 import { Modal } from "../common/Modal";
+import { WaxSeal } from "../common/WaxSeal";
+import { RevealDoor } from "./RevealDoor";
 
-type WishRevealModalProps = { doorNumber: number; wish: RevealedWish; onClose: () => void; animation?: "first-reveal" | "read"; phase?: RevealPhase; onPhaseChange?: (event: RevealEvent) => void };
+type WishRevealModalProps = { doorNumber: number; wish: RevealedWish; onClose: () => void; animation?: "first-reveal" | "read"; phase?: RevealPhase; onPhaseChange?: (event: RevealEvent) => void; themeId?: CalendarThemeId };
 
 function initialPhase(animation: WishRevealModalProps["animation"]): RevealPhase {
   if (animation !== "first-reveal") return "completed";
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "skipped" : "door-shaking";
 }
 
-export function WishRevealModal({ doorNumber, wish, onClose, animation = "read", phase: controlledPhase, onPhaseChange }: WishRevealModalProps) {
+export function WishRevealModal({ doorNumber, wish, onClose, animation = "read", phase: controlledPhase, onPhaseChange, themeId = "midnight-gold-fireworks" }: WishRevealModalProps) {
+  const theme = getCalendarTheme(themeId);
   const titleId = useId();
   const [localPhase, dispatch] = useReducer(revealReducer, animation, initialPhase);
   const phase = controlledPhase ?? localPhase;
@@ -24,6 +28,7 @@ export function WishRevealModal({ doorNumber, wish, onClose, animation = "read",
   const cardVisible = ["card-unfolding", "sender-revealing", "message-revealing", "completed", "skipped"].includes(phase);
   const senderVisible = ["sender-revealing", "message-revealing", "completed", "skipped"].includes(phase);
   const messageVisible = ["message-revealing", "completed", "skipped"].includes(phase);
+  const sparkles = [[12, 22, 0], [25, 66, 180], [38, 13, 320], [63, 72, 90], [78, 19, 430], [89, 53, 250], [8, 74, 520], [71, 43, 150], [49, 82, 370], [92, 31, 40]] as const;
 
   useEffect(() => {
     if (animation !== "first-reveal") return;
@@ -44,25 +49,21 @@ export function WishRevealModal({ doorNumber, wish, onClose, animation = "read",
 
   return <Modal title={`A wish for door ${doorNumber}`} labelledBy={titleId} onClose={onClose}>
     {animation === "first-reveal" && <section className={`magical-reveal magical-reveal--${phase}`} data-testid="magical-reveal" data-reveal-phase={phase} aria-label="Magical wish reveal">
-      <div className="magical-reveal__scene" aria-hidden="true">
+      <div className="magical-reveal__scene" aria-hidden="true" data-theme={theme.id}>
         <div className="magical-reveal__light" />
-        <div className="reveal-door" data-testid="reveal-door">
-          <div className="reveal-door__frame"><div className="reveal-door__depth" /><div className="reveal-door__leaf">
-            <span className="reveal-door__number">{String(doorNumber).padStart(2, "0")}</span>
-            <span className="reveal-door__panel reveal-door__panel--top" /><span className="reveal-door__panel reveal-door__panel--bottom" />
-            <span className="reveal-door__knob" />
-          </div></div>
-          <span className="reveal-door__hinge reveal-door__hinge--top" /><span className="reveal-door__hinge reveal-door__hinge--bottom" />
-        </div>
+        <div className="magical-reveal__stars">{sparkles.map(([left, top, delay], index) => <span key={index} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${delay}ms` }}>{index % 3 === 0 ? "✦" : "·"}</span>)}</div>
+        <RevealDoor doorNumber={doorNumber} themeId={theme.id} phase={phase} />
         <div className="reveal-envelope" data-testid="reveal-envelope">
-          <span className="reveal-envelope__flap" />
-          <svg className="reveal-envelope__seal" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="18" /><path className="reveal-envelope__heart" d="M24 32s-9-5.8-9-11.2a5.1 5.1 0 0 1 9-3.3 5.1 5.1 0 0 1 9 3.3C33 26.2 24 32 24 32Z" /><path className="reveal-envelope__crack" d="m24 7-3 9 5 4-5 5 4 5-3 11" /></svg>
+          <img className="reveal-envelope__asset" src={theme.envelopeImages?.[cardVisible ? 1 : 0] ?? theme.envelopeImage} alt="" />
+          <WaxSeal className="reveal-envelope__seal" mark={wish.stickerId === "heart" ? "♥" : "✦"} />
         </div>
       </div>
       <p className="magical-reveal__status" role="status" aria-live="polite">{final ? "Your friend’s wish is ready to read." : "A sealed wish is finding its way to you."}</p>
       <div className={`magical-reveal__card-shell${cardVisible ? " is-visible" : ""}`}>
         <article className={`revealed-note magical-reveal__card${cardVisible ? " is-visible" : ""}`} aria-hidden={!messageVisible} aria-live={messageVisible ? "polite" : undefined}>
-          <div className="revealed-note__seal" aria-hidden="true">✦</div>
+          {theme.wishCardBack && <img className="revealed-note__art revealed-note__art--back" src={theme.wishCardBack} alt="" aria-hidden="true" />}
+          {theme.wishCardFront && <img className="revealed-note__art revealed-note__art--front" src={theme.wishCardFront} alt="" aria-hidden="true" />}
+          <WaxSeal className="revealed-note__seal" />
           <p className="revealed-note__sticker" aria-label={`${wish.stickerId} sticker`}><span aria-hidden="true">{sticker}</span></p>
           <p className={`revealed-note__from${senderVisible ? " is-visible" : ""}`}>A little note from <strong>{wish.senderName || "a friend"}</strong></p>
           <blockquote className={messageVisible ? "is-visible" : ""}>{wish.message}</blockquote>
@@ -76,7 +77,8 @@ export function WishRevealModal({ doorNumber, wish, onClose, animation = "read",
     </section>}
     {animation === "read" && <>
       <article className="revealed-note">
-        <div className="revealed-note__seal" aria-hidden="true">✦</div>
+        {theme.wishCardFront && <img className="revealed-note__art revealed-note__art--front" src={theme.wishCardFront} alt="" aria-hidden="true" />}
+        <WaxSeal className="revealed-note__seal" />
         <p className="revealed-note__sticker" aria-label={`${wish.stickerId} sticker`}><span aria-hidden="true">{sticker}</span></p>
         <p className="revealed-note__from">A little note from <strong>{wish.senderName || "a friend"}</strong></p>
         <blockquote>{wish.message}</blockquote>

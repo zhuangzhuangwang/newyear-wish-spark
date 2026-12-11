@@ -8,7 +8,10 @@ interface Env {
   PUBLIC_ORIGIN: string;
   SESSION_SECRET: string;
   TURNSTILE_SECRET?: string;
+  TURNSTILE_ENABLED?: string;
 }
+
+const SUPPORTED_THEME_IDS = ["house", "graduation", "midnight-gold-fireworks", "snow-crystal-wishes", "red-envelope-festival", "wish-lantern-garden", "golden-celebration", "cozy-cabin-winter"] as const;
 
 type ApiErrorCode = "invalid_input" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, private", ...headers } });
@@ -54,6 +57,7 @@ async function guestId(req: Request, env: Env, publicId: string, calendarId: str
   return guest?.id ?? null;
 }
 async function verifyTurnstile(env: Env, token: unknown, req: Request): Promise<boolean> {
+  if (env.TURNSTILE_ENABLED === "false") return true;
   if (env.APP_ENV === "development" && !env.TURNSTILE_SECRET) return true;
   if (!env.TURNSTILE_SECRET || typeof token !== "string" || !token || token.length > 2048) return false;
   try {
@@ -70,7 +74,7 @@ function jsonBody<T>(req: Request): Promise<T> { return req.json<T>(); }
 function validCalendarBody(body: any): boolean {
   return typeof body?.ownerName === "string" && body.ownerName.trim().length > 0 && body.ownerName.length <= 40
     && typeof body?.title === "string" && body.title.trim().length > 0 && body.title.length <= 80
-    && ["ny", "house", "valentine", "graduation"].includes(body.themeId)
+    && typeof body.themeId === "string" && (SUPPORTED_THEME_IDS as readonly string[]).includes(body.themeId)
     && typeof body.timezone === "string" && isValidTimeZone(body.timezone)
     && isCalendarDate(body.startDate);
 }
@@ -189,7 +193,7 @@ export default {
           const body = await jsonBody<any>(req);
           const title = typeof body.title === "string" ? body.title.trim() : calendar.title;
           const themeId = typeof body.themeId === "string" ? body.themeId : calendar.theme_id;
-          if (!title || title.length > 80 || !["ny", "house", "valentine", "graduation"].includes(themeId)) return fail("invalid_input", 400);
+          if (!title || title.length > 80 || !SUPPORTED_THEME_IDS.includes(themeId as typeof SUPPORTED_THEME_IDS[number])) return fail("invalid_input", 400);
           await env.DB.prepare("UPDATE calendars SET title=?,theme_id=? WHERE id=?").bind(title, themeId, calendar.id).run();
         }
         if (shareMatch) return ok({ publicId, shareUrl: `${env.PUBLIC_ORIGIN}/party/${publicId}` });

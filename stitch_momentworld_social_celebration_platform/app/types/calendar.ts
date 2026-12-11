@@ -16,7 +16,7 @@ export interface CalendarRecord {
   public_id: string;
   owner_name: string;
   title: string;
-  theme_id: string;
+  theme_id: CalendarThemeId;
   timezone: string;
   start_date: string;
 }
@@ -41,3 +41,4 @@ export interface RevealedWish {
 export interface PublicRevealedWish extends RevealedWish {
   doorNumber: number;
 }
+import type { CalendarThemeId } from "../config/calendar-themes";

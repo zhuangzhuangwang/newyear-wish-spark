@@ -33,9 +33,11 @@ describe("calendar live preview dates", () => {
 });
 
 describe("calendar themes and time zones", () => {
-  it("only exposes the four Worker-supported theme ids", () => {
-    expect(CALENDAR_THEMES.map(theme => theme.id)).toEqual(["ny", "house", "valentine", "graduation"]);
+  it("exposes exactly house, graduation, and the six supplied themes", () => {
+    expect(CALENDAR_THEMES.map(theme => theme.id)).toEqual(["house", "graduation", "midnight-gold-fireworks", "snow-crystal-wishes", "red-envelope-festival", "wish-lantern-garden", "golden-celebration", "cozy-cabin-winter"]);
     expect(isCalendarThemeId("house")).toBe(true);
+    expect(isCalendarThemeId("ny")).toBe(false);
+    expect(isCalendarThemeId("valentine")).toBe(false);
     expect(isCalendarThemeId("winter-market")).toBe(false);
   });
 

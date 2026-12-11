@@ -37,7 +37,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 .app-shell { position: relative; min-height: 100vh; overflow: clip; background: radial-gradient(ellipse at 52% 22%, #2b2452 0, #171735 42%, var(--midnight) 82%); }
 .app-shell__content { position: relative; z-index: 1; width: min(100%, 1200px); min-height: 100vh; margin: 0 auto; padding: 0 34px; }
-.night-sky { position: absolute; z-index: 0; inset: 0; pointer-events: none; opacity: .58; background-image: radial-gradient(1.5px 1.5px at 12% 7%, #f7dfa8 52%, transparent 58%), radial-gradient(1px 1px at 77% 14%, #fff1d8 52%, transparent 60%), radial-gradient(1.5px 1.5px at 88% 32%, #e8bf73 52%, transparent 60%), radial-gradient(1px 1px at 32% 28%, #b9a6ed 52%, transparent 60%), radial-gradient(1px 1px at 65% 48%, #fff1d8 52%, transparent 60%), radial-gradient(1.5px 1.5px at 17% 58%, #e8bf73 52%, transparent 60%), radial-gradient(1px 1px at 91% 73%, #b9a6ed 52%, transparent 60%), radial-gradient(1px 1px at 48% 83%, #fff1d8 52%, transparent 60%); }
+.night-sky { position: fixed; z-index: 0; inset: 0; pointer-events: none; opacity: .8; background: url('/assets/momentworld/midnight-cosmic-background.jpg') center top / cover no-repeat; }
 .app-shell--compact .app-shell__content { width: min(100%, 1280px); }
 .site-header { height: 86px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgb(185 166 237 / 12%); }
 .brand-mark { display: inline-flex; align-items: center; gap: 9px; color: var(--parchment); text-decoration: none; font: 600 22px/1.2 'Playfair Display', serif; letter-spacing: .01em; white-space: nowrap; }
@@ -311,6 +311,131 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
+/* Locally supplied Stitch artwork is the source of the calendar imagery. */
+.door-card__action { background: #211b42; }
+.door-card__action { background-position: center; background-size: cover; }
+.door-card__image { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.door-card__action::after { position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(14 12 29 / 8%), transparent 38%, rgb(14 12 29 / 42%)); content: ""; pointer-events: none; }
+.door-card .door-number { position: absolute; z-index: 2; top: 26%; left: 50%; width: auto; min-width: 40px; height: 29px; padding: 0 5px; transform: translateX(-50%); border: 1px solid #f0d18e; border-radius: 4px; background: linear-gradient(145deg, #f4dda7, #bd914c); color: #35243a; font-size: 14px; }
+.door-card .door-state { position: absolute; z-index: 2; right: 5px; bottom: 9px; left: 5px; width: max-content; max-width: calc(100% - 10px); margin-inline: auto; background: rgb(24 18 38 / 88%); }
+.door-card--empty .door-card__image { filter: saturate(.68) brightness(.72); }
+.door-card--locked .door-card__image { filter: saturate(.58) brightness(.72); }
+.door-card--ready .door-card__image { filter: saturate(1.08) brightness(1.03); }
+.door-card--revealed .door-card__image { filter: saturate(.86) brightness(.8); }
+.calendar-live-preview__door-face { position: relative; overflow: hidden; isolation: isolate; }
+.calendar-live-preview__door-image { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.calendar-live-preview__number { position: absolute; top: 26%; left: 50%; width: 30px; height: 21px; transform: translateX(-50%); border-radius: 3px; font-size: 11px; }
+.theme-option__thumbnail { overflow: hidden; }
+.theme-option__thumbnail>img { width: 100%; height: 100%; object-fit: cover; }
+.home-calendar-preview { width: min(100%, 480px); margin: 0; transform: rotate(1deg); }
+.home-calendar-preview__frame { position: relative; overflow: hidden; border: 1px solid rgb(232 191 115 / 52%); border-radius: 20px; padding: 15px; background: linear-gradient(145deg, rgb(39 31 72 / 98%), rgb(23 20 49 / 98%)); box-shadow: 0 28px 65px rgb(0 0 0 / 34%), inset 0 0 0 5px rgb(232 191 115 / 6%); }
+.home-calendar-preview__heading { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 3px 0 13px; color: var(--gold-light); font-size: 10px; font-weight: 600; letter-spacing: .2em; text-align: center; }
+.home-calendar-preview__heading span, .home-calendar-preview__caption span { color: var(--gold); }
+.home-calendar-preview__house { display: block; width: 100%; aspect-ratio: 1.79; border: 1px solid rgb(232 191 115 / 34%); border-radius: 12px; object-fit: cover; box-shadow: 0 12px 30px rgb(0 0 0 / 24%); }
+.home-calendar-preview__envelope { position: absolute; right: 23px; bottom: 58px; width: 88px; height: 66px; border: 1px solid rgb(232 191 115 / 50%); border-radius: 8px; object-fit: cover; box-shadow: 0 7px 18px rgb(0 0 0 / 45%); transform: rotate(5deg); }
+.home-calendar-preview__caption { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 13px 0 0; color: #d0bfdc; font: 500 12px/1.4 'Playfair Display', serif; text-align: center; }
+.reveal-door { overflow: visible; }
+.reveal-door__asset { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid rgb(232 191 115 / 72%); border-radius: 8px 8px 4px 4px; object-fit: cover; box-shadow: 0 10px 26px rgb(0 0 0 / 46%); transform-origin: left center; transition: transform 420ms cubic-bezier(.2,0,0,1), filter 420ms ease; }
+.reveal-door__number { position: absolute; z-index: 1; top: 23%; left: 50%; display: grid; width: 31px; height: 24px; transform: translateX(-50%); place-items: center; border: 1px solid #f0d18e; border-radius: 3px; background: linear-gradient(145deg, #f4dda7, #bd914c); color: #35243a; font: 700 12px 'Playfair Display', serif; }
+.magical-reveal--door-opening .reveal-door__asset, .magical-reveal--golden-glow .reveal-door__asset, .magical-reveal--envelope-exiting .reveal-door__asset, .magical-reveal--wax-seal-opening .reveal-door__asset, .magical-reveal--card-unfolding .reveal-door__asset, .magical-reveal--sender-revealing .reveal-door__asset, .magical-reveal--message-revealing .reveal-door__asset, .magical-reveal--completed .reveal-door__asset, .magical-reveal--skipped .reveal-door__asset { transform: perspective(760px) rotateY(-76deg); filter: brightness(1.18); }
+.reveal-envelope { position: absolute; z-index: 4; width: 152px; height: 114px; overflow: hidden; border: 1px solid #edcf88; border-radius: 10px; background: #211b42; box-shadow: 0 12px 35px rgb(0 0 0 / 48%); opacity: 0; transform: translateY(22px) scale(.72); transition: opacity 360ms ease, transform 520ms cubic-bezier(.2,0,0,1); }
+.reveal-envelope__asset { display: block; width: 100%; height: 100%; object-fit: cover; }
+.magical-reveal--envelope-exiting .reveal-envelope, .magical-reveal--wax-seal-opening .reveal-envelope, .magical-reveal--card-unfolding .reveal-envelope, .magical-reveal--sender-revealing .reveal-envelope, .magical-reveal--message-revealing .reveal-envelope, .magical-reveal--completed .reveal-envelope, .magical-reveal--skipped .reveal-envelope { opacity: 1; transform: translateY(-2px) scale(1); }
+.magical-reveal--card-unfolding .reveal-envelope, .magical-reveal--sender-revealing .reveal-envelope, .magical-reveal--message-revealing .reveal-envelope, .magical-reveal--completed .reveal-envelope, .magical-reveal--skipped .reveal-envelope { opacity: 0; transform: translateY(-42px) scale(.82); }
+
+/* Code-drawn hardware, seals, starlight and tactile controls follow the Stitch design. */
+.mw-button { position: relative; overflow: hidden; border-color: rgb(247 223 168 / 48%); box-shadow: inset 0 1px rgb(255 255 255 / 36%), 0 5px 15px rgb(0 0 0 / 19%); }
+.mw-button::before { position: absolute; inset: 0; background: linear-gradient(112deg, transparent 18%, rgb(255 255 255 / 29%) 48%, transparent 72%); content: ""; opacity: 0; transform: translateX(-75%); transition: opacity 180ms ease, transform 380ms ease; pointer-events: none; }
+.mw-button:hover:not(:disabled)::before { opacity: .8; transform: translateX(75%); }
+.mw-button:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 5px rgb(40 22 31 / 18%); }
+.mw-button--gold { border-color: #f7dfa8; background: linear-gradient(145deg, #f7dfa8 0%, #e8bf73 49%, #c4944d 100%); }
+.mw-button--gold:hover:not(:disabled) { background: linear-gradient(145deg, #fff0c4 0%, #f7dfa8 52%, #d9ac65 100%); }
+.door-number { position: relative; isolation: isolate; border-radius: 4px !important; background: linear-gradient(145deg, #fff0bf 0%, #e8bf73 44%, #b68c41 100%) !important; box-shadow: inset 0 1px 1px rgb(255 255 255 / 75%), inset 0 -2px 2px rgb(103 65 31 / 32%), 0 2px 5px rgb(20 11 20 / 42%) !important; }
+.door-number::before, .door-number::after { position: absolute; top: 50%; width: 3px; height: 3px; transform: translateY(-50%); border: 1px solid rgb(103 65 31 / 72%); border-radius: 50%; background: linear-gradient(145deg, #fff1c6, #ad7e3e); content: ""; }
+.door-number::before { left: 3px; }
+.door-number::after { right: 3px; }
+.door-number__value { display: block; text-shadow: 0 1px rgb(255 255 255 / 58%); }
+.door-card .door-number { min-width: 43px; height: 28px; padding-inline: 8px; border: 1px solid #f4d58e; }
+.door-number--preview { position: absolute; z-index: 2; top: 26%; left: 50%; display: grid; width: 30px; height: 21px; transform: translateX(-50%); place-items: center; border: 1px solid #f4d58e; padding: 0 4px; font: 600 10px/1 'Playfair Display', serif; }
+.door-number--modal { position: absolute; z-index: 4; top: 22%; left: 50%; display: grid; width: 42px; height: 31px; transform: translateX(-50%); place-items: center; border: 1px solid #f4d58e; padding: 0 7px; font: 700 14px/1 'Playfair Display', serif; }
+.door-number--modal::before, .door-number--modal::after { width: 4px; height: 4px; }
+.wax-seal { position: relative; display: inline-grid; flex: 0 0 auto; place-items: center; filter: drop-shadow(0 4px 5px rgb(39 21 29 / 36%)); }
+.wax-seal svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wax-seal__edge { fill: url(#wax-gold); stroke: #986c38; stroke-width: 1.2; stroke-linejoin: round; }
+.wax-seal__ring { fill: none; stroke: rgb(255 244 201 / 66%); stroke-width: 1.1; }
+.wax-seal__mark { fill: #815c36; font: 700 21px 'Playfair Display', serif; filter: drop-shadow(0 1px rgb(255 247 211 / 68%)); }
+.revealed-note__seal { width: 50px; height: 50px; margin: -1px auto 17px; }
+.reveal-envelope__seal { position: absolute; z-index: 2; top: 50%; left: 50%; width: 39px; height: 39px; transform: translate(-50%, -50%); }
+.magical-reveal__stars { position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none; }
+.magical-reveal__stars span { position: absolute; color: #f7dfa8; font-size: 14px; line-height: 1; text-shadow: 0 0 8px #e8bf73; animation: star-twinkle 1150ms ease-in-out infinite; }
+.magical-reveal__stars span:nth-child(3n + 2) { font-size: 8px; color: #fff1d8; }
+.magical-reveal__stars span:nth-child(3n) { font-size: 11px; }
+@keyframes star-twinkle { 0%, 100% { opacity: .2; transform: scale(.55) rotate(0); } 50% { opacity: 1; transform: scale(1.18) rotate(25deg); } }
+.magical-reveal__scene { min-height: 250px; }
+.reveal-door { position: relative; z-index: 2; width: 138px; height: 190px; perspective: 1000px; transform-style: preserve-3d; }
+.reveal-door__recess { position: absolute; inset: 7px; overflow: hidden; border: 2px solid #b68c41; border-radius: 7px; background: #100e24; box-shadow: inset 0 0 26px rgb(232 191 115 / 30%), 0 12px 28px rgb(0 0 0 / 45%); }
+.reveal-door__glow { position: absolute; inset: -10%; width: 120%; height: 120%; object-fit: cover; opacity: 0; filter: brightness(1.3) saturate(1.15); transition: opacity 350ms ease; }
+.reveal-door__velvet { position: absolute; inset: 0; background: radial-gradient(ellipse, rgb(255 211 128 / 60%), rgb(92 57 90 / 32%) 40%, #100e24 80%); opacity: .22; }
+.magical-reveal--golden-glow .reveal-door__glow, .magical-reveal--envelope-exiting .reveal-door__glow, .magical-reveal--wax-seal-opening .reveal-door__glow, .magical-reveal--card-unfolding .reveal-door__glow, .magical-reveal--sender-revealing .reveal-door__glow, .magical-reveal--message-revealing .reveal-door__glow, .magical-reveal--completed .reveal-door__glow, .magical-reveal--skipped .reveal-door__glow { opacity: .84; }
+.reveal-door__leaf { position: absolute; z-index: 2; inset: 0 12px 0 5px; overflow: visible; border: 1px solid #d8ae62; border-radius: 7px 4px 4px 7px; background: #792b38; box-shadow: inset 0 0 0 4px rgb(37 15 24 / 34%), 4px 9px 20px rgb(0 0 0 / 45%); transform: translateZ(5px); transform-origin: left center; transform-style: preserve-3d; transition: transform 650ms cubic-bezier(.22, 1, .36, 1), box-shadow 650ms ease; backface-visibility: visible; }
+.reveal-door__art { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; object-position: center; backface-visibility: hidden; }
+.reveal-door__grain { position: absolute; inset: 0; border: 1px solid rgb(255 224 156 / 27%); border-radius: inherit; background: linear-gradient(90deg, rgb(255 236 183 / 14%), transparent 16% 76%, rgb(20 8 19 / 22%)), repeating-linear-gradient(0deg, transparent 0 27px, rgb(30 10 22 / 13%) 28px 30px); box-shadow: inset 0 0 0 4px rgb(23 12 23 / 25%); pointer-events: none; }
+.reveal-door__leaf::after { position: absolute; top: 1px; right: -9px; bottom: 1px; width: 9px; transform: rotateY(90deg); transform-origin: left center; border: 1px solid #8d673b; background: linear-gradient(90deg, #42222b, #bc8d4d 48%, #522430); content: ""; }
+.reveal-door__hardware { position: absolute; top: 52%; right: 12px; display: grid; width: 11px; height: 11px; place-items: center; border: 1px solid #fff0bc; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #fff5cf, #d2a357 68%, #805b34); box-shadow: 0 1px 5px #1a0e1a; }
+.reveal-door__hardware i { width: 3px; height: 3px; border-radius: 50%; background: #785335; }
+.reveal-door__hinge { position: absolute; z-index: 4; left: 2px; width: 8px; height: 22px; border: 1px solid #f3d38c; border-radius: 2px; background: linear-gradient(90deg, #875a31, #ffe5a0 48%, #9d713e); box-shadow: 0 2px 5px rgb(0 0 0 / 58%); }
+.reveal-door__hinge--top { top: 23px; }
+.reveal-door__hinge--bottom { bottom: 23px; }
+.reveal-door__drawer-base { position: absolute; z-index: 1; right: -3px; bottom: -4px; left: 8px; height: 18px; transform: rotateX(70deg) translateZ(-12px); transform-origin: top; border: 1px solid #9d7544; background: linear-gradient(#9f7242, #3c2630); }
+.magical-reveal--door-shaking .reveal-door__leaf { animation: door-rattle 180ms ease-in-out both; }
+.magical-reveal--door-opening .reveal-door--hinged .reveal-door__leaf, .magical-reveal--golden-glow .reveal-door--hinged .reveal-door__leaf, .magical-reveal--envelope-exiting .reveal-door--hinged .reveal-door__leaf, .magical-reveal--wax-seal-opening .reveal-door--hinged .reveal-door__leaf, .magical-reveal--card-unfolding .reveal-door--hinged .reveal-door__leaf, .magical-reveal--sender-revealing .reveal-door--hinged .reveal-door__leaf, .magical-reveal--message-revealing .reveal-door--hinged .reveal-door__leaf, .magical-reveal--completed .reveal-door--hinged .reveal-door__leaf, .magical-reveal--skipped .reveal-door--hinged .reveal-door__leaf { transform: translateZ(7px) rotateY(-108deg); box-shadow: inset -8px 0 10px rgb(9 7 19 / 52%); }
+.magical-reveal--door-opening .reveal-door--drawer .reveal-door__leaf, .magical-reveal--golden-glow .reveal-door--drawer .reveal-door__leaf, .magical-reveal--envelope-exiting .reveal-door--drawer .reveal-door__leaf, .magical-reveal--wax-seal-opening .reveal-door--drawer .reveal-door__leaf, .magical-reveal--card-unfolding .reveal-door--drawer .reveal-door__leaf, .magical-reveal--sender-revealing .reveal-door--drawer .reveal-door__leaf, .magical-reveal--message-revealing .reveal-door--drawer .reveal-door__leaf, .magical-reveal--completed .reveal-door--drawer .reveal-door__leaf, .magical-reveal--skipped .reveal-door--drawer .reveal-door__leaf { transform: translate3d(0, 23px, 76px) rotateX(7deg); box-shadow: 0 15px 24px rgb(0 0 0 / 38%); }
+@keyframes door-rattle { 0%, 100% { transform: translateZ(5px) rotateZ(0); } 25% { transform: translateZ(5px) rotateZ(-2deg); } 50% { transform: translateZ(5px) rotateZ(2deg); } 75% { transform: translateZ(5px) rotateZ(-1deg); } }
+.magical-reveal--door-shaking .reveal-door__hinge { animation: hinge-rattle 180ms ease-in-out both; }
+@keyframes hinge-rattle { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1px); } }
+.reveal-envelope { top: 50%; left: 50%; width: 158px; height: 112px; border-radius: 8px; transform: translate(-50%, -34%) scale(.7); }
+.reveal-envelope__asset { filter: brightness(.82) saturate(.94); }
+.reveal-envelope__seal { transform: translate(-50%, -50%) scale(.86); }
+.magical-reveal--envelope-exiting .reveal-envelope { animation: envelope-float-rise 300ms cubic-bezier(.18, .72, .24, 1) forwards; }
+.magical-reveal--wax-seal-opening .reveal-envelope { top: 50%; left: 50%; opacity: 1; transform: translate(-50%, -45%) scale(1); }
+.magical-reveal--card-unfolding .reveal-envelope, .magical-reveal--sender-revealing .reveal-envelope, .magical-reveal--message-revealing .reveal-envelope, .magical-reveal--completed .reveal-envelope, .magical-reveal--skipped .reveal-envelope { top: 50%; left: 50%; opacity: 0; transform: translate(-50%, -88%) scale(.84); }
+@keyframes envelope-float-rise { 0% { opacity: 0; transform: translate(-50%, 20%) scale(.72); } 72% { opacity: 1; transform: translate(-50%, -52%) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -45%) scale(1); } }
+.magical-reveal--wax-seal-opening .reveal-envelope__seal { animation: seal-crack 200ms ease-in-out both; }
+@keyframes seal-crack { 0% { transform: translate(-50%, -50%) scale(.86) rotate(0); } 50% { transform: translate(-50%, -50%) scale(1.12) rotate(-8deg); } 100% { transform: translate(-50%, -50%) scale(.86) rotate(0); filter: brightness(1.2); } }
+.magical-reveal--door-opening .magical-reveal__stars span, .magical-reveal--golden-glow .magical-reveal__stars span { animation-duration: 600ms; }
+.magical-reveal--message-revealing .magical-reveal__stars span, .magical-reveal--completed .magical-reveal__stars span, .magical-reveal--skipped .magical-reveal__stars span { opacity: .18; animation: none; }
+.door-card .door-number, .calendar-live-preview__door-face .door-number, .reveal-door__leaf .door-number {
+  top: 50%; left: 50%; display: grid; width: 28%; min-width: 0; height: auto; aspect-ratio: 2.1 / 1;
+  transform: translate(-50%, -50%); border: 0; border-radius: 0 !important; padding: 0;
+  background: transparent !important; box-shadow: none !important; color: #38271e; font-size: clamp(11px, 1.25vw, 18px);
+  text-shadow: 0 1px rgb(255 246 212 / 72%); filter: none;
+}
+.door-card .door-number::before, .door-card .door-number::after,
+.calendar-live-preview__door-face .door-number::before, .calendar-live-preview__door-face .door-number::after,
+.reveal-door__leaf .door-number::before, .reveal-door__leaf .door-number::after { content: none; display: none; }
+.door-number__value { position: relative; z-index: 1; font: inherit; font-weight: 700; letter-spacing: .04em; }
+.door-number--preview { top: 50%; width: 30%; font-size: clamp(7px, .75vw, 11px); }
+.door-number--modal { top: 50%; width: 34%; height: auto; aspect-ratio: 2.1 / 1; font-size: 15px; }
+.door-card[data-theme="house"] .door-number, .calendar-live-preview--house .calendar-live-preview__door-face .door-number { top: 42%; color: #f0d18e; text-shadow: 0 1px 3px rgb(24 11 13 / 88%), 0 0 7px rgb(232 191 115 / 38%); }
+.reveal-door--drawer .reveal-door__leaf .door-number--modal { top: 44%; color: #f0d18e; text-shadow: 0 1px 3px rgb(24 11 13 / 88%), 0 0 7px rgb(232 191 115 / 38%); }
+@media (max-width: 600px) {
+  .magical-reveal__scene { min-height: 220px; }
+  .reveal-door { width: 120px; height: 166px; }
+  .reveal-envelope { width: 136px; height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mw-button::before { display: none; }
+  .magical-reveal__stars span { animation: none; opacity: .58; }
+  .reveal-door__leaf, .reveal-door__glow, .reveal-envelope, .reveal-envelope__seal { transition: none !important; animation: none !important; }
+}
+@media (max-width: 600px) {
+  .home-calendar-preview { width: min(100%, 390px); transform: none; }
+  .home-calendar-preview__frame { padding: 12px; }
+  .home-calendar-preview__envelope { right: 18px; bottom: 51px; width: 70px; height: 52px; }
+  .door-card .door-number { top: 50%; font-size: 12px; }
+  .door-card .door-state { font-size: 8px; }
+}
+
 /* Public MomentWorld homepage */
 .site-header--marketing { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; }
 .site-header--marketing .brand-mark { justify-self: start; }
@@ -508,8 +633,172 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .calendar-live-preview__timezone>span { color: var(--preview-accent); }
 .calendar-live-preview__timezone strong { color: var(--parchment); font-weight: 500; overflow-wrap: anywhere; }
 .calendar-live-preview--house .calendar-live-preview__door-face { box-shadow: inset 0 0 0 4px rgb(18 12 27 / 25%), inset 0 0 16px rgb(189 200 154 / 8%), 0 6px 13px rgb(0 0 0 / 23%); }
-.calendar-live-preview--valentine .calendar-live-preview__decoration { text-shadow: 0 0 10px color-mix(in srgb, var(--preview-accent), transparent 38%); }
+.calendar-live-preview--wish-lantern-garden .calendar-live-preview__decoration { text-shadow: 0 0 10px color-mix(in srgb, var(--preview-accent), transparent 38%); }
 .calendar-live-preview--graduation .calendar-live-preview__wood { background: repeating-linear-gradient(125deg, transparent 0 37%, color-mix(in srgb, var(--preview-accent), transparent 86%) 38% 39%, transparent 40% 55%); }
+.themed-calendar-page { position: relative; isolation: isolate; }
+.themed-calendar-page::before { position: absolute; z-index: -1; inset: -40px calc((min(100vw, 1280px) - 100%) / -2) 0; min-height: 100%; background-image: linear-gradient(180deg, color-mix(in srgb, var(--theme-page-bg) 56%, transparent), #11142c 74%), var(--theme-scene); background-position: center, center 22%; background-size: cover; content: ""; opacity: .34; pointer-events: none; }
+
+/* Six supplied theme sets: scene photography, door-state illustrations and keepsakes. */
+.create-experience { position: relative; isolation: isolate; }
+.create-experience::before { position: absolute; z-index: -1; inset: -96px calc((min(100vw, 1280px) - 100%) / -2) 0; background-image: linear-gradient(180deg, color-mix(in srgb, var(--create-theme-bg) 58%, transparent), #11142c 86%), var(--create-scene); background-position: center, center 28%; background-size: cover; content: ""; opacity: .36; pointer-events: none; transition: opacity 220ms ease; }
+.calendar-live-preview { position: relative; isolation: isolate; overflow: hidden; background-image: linear-gradient(165deg, rgb(20 18 43 / 91%), color-mix(in srgb, var(--preview-background) 80%, #11142c) 58%, rgb(18 18 40 / 96%)), var(--preview-scene); background-position: center; background-size: cover; }
+.calendar-live-preview__frame-art { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: .16; pointer-events: none; }
+.calendar-live-preview__header, .calendar-live-preview__plaque, .calendar-live-preview__doors, .calendar-live-preview__timezone, .calendar-live-preview__ornaments { position: relative; z-index: 1; }
+.calendar-live-preview__calendar { position: relative; isolation: isolate; }
+.calendar-live-preview__calendar--framed { border-radius: 8px; padding: var(--frame-inset-top, 8%) var(--frame-inset-right, 6%) var(--frame-inset-bottom, 5%) var(--frame-inset-left, 6%); }
+.calendar-live-preview__calendar--framed::before { position: absolute; z-index: -1; inset: 0; background: var(--preview-frame-image) center / 100% 100% no-repeat; content: ""; opacity: var(--preview-frame-opacity, .92); pointer-events: none; }
+.calendar-live-preview__calendar--framed::after { position: absolute; z-index: 0; inset: 0; content: ""; pointer-events: none; }
+.calendar-live-preview__door-face { aspect-ratio: .747; border-radius: 10px 10px 7px 7px; background-position: center; background-size: cover; box-shadow: inset 0 0 0 2px rgb(18 12 27 / 24%), 0 6px 13px rgb(0 0 0 / 23%); }
+.calendar-live-preview__door-image { z-index: 0; object-fit: contain; }
+.calendar-live-preview__door-face .door-number--preview { z-index: 2; top: var(--number-y, 43%); left: var(--number-x, 50%); width: clamp(34px, 3.4vw, 48px); min-width: 0; height: auto; aspect-ratio: 1.8 / 1; transform: translate(-50%, -50%); color: #3c2b20; font-size: clamp(10px, .9vw, 13px); }
+.calendar-live-preview__door-face::after { position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, transparent 65%, rgb(12 12 27 / 30%)); content: ""; pointer-events: none; }
+.calendar-live-preview__ornaments { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 15px auto 0; border-top: 1px solid rgb(232 191 115 / 20%); padding: 12px 8px 0; }
+.calendar-live-preview__ornaments img { width: clamp(20px, 3vw, 32px); height: clamp(20px, 3vw, 32px); object-fit: contain; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 35%)); opacity: .82; }
+.door-card__hover-image { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+.door-card__action:not(:disabled):hover .door-card__hover-image, .door-card__action:not(:disabled):focus-visible .door-card__hover-image { opacity: 1; }
+.door-card .door-number, .calendar-live-preview__door-face .door-number, .reveal-door__leaf .door-number { top: var(--number-y, 50%); left: var(--number-x, 50%); width: var(--number-width, 28%); height: auto; aspect-ratio: 2.1 / 1; transform: translate(-50%, -50%); }
+.door-card__image { z-index: 0; object-fit: contain; }
+.door-card__action::after { z-index: 1; background: linear-gradient(180deg, rgb(14 12 29 / 4%), transparent 72%, rgb(14 12 29 / 20%)); }
+.door-card .door-number { z-index: 2; min-width: 0; border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; color: #3c2b20; font-size: clamp(10px, 1.05vw, 16px); text-shadow: 0 1px rgb(255 246 212 / 70%); }
+.door-card__hover-image { z-index: 1; }
+.reveal-door__art { object-fit: contain; }
+.reveal-door__leaf .door-number--modal { z-index: 3; width: var(--number-width, 34%); }
+.revealed-note { overflow: hidden; isolation: isolate; }
+.revealed-note__art { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: .19; pointer-events: none; }
+.revealed-note__art--back { opacity: .12; }
+.revealed-note__art--front { opacity: .17; }
+.calendar-live-preview--house .calendar-live-preview__door-face { aspect-ratio: .91; }
+@media (max-width: 600px) {
+  .calendar-live-preview__door-face { aspect-ratio: .78; }
+  .calendar-live-preview__ornaments { gap: 4px; padding-inline: 2px; }
+  .calendar-live-preview__ornaments img { width: 21px; height: 21px; }
+}
+
+/* First-screen creation workspace */
+.app-shell__content:has(.create-experience) { display: flex; height: 100vh; min-height: 100vh; flex-direction: column; }
+.app-shell__content:has(.create-experience) .site-header { height: 62px; flex: 0 0 62px; }
+.create-experience { display: flex; width: 100%; min-height: 0; flex: 1 1 auto; flex-direction: column; padding: 6px 0 10px; }
+.create-experience::before { inset: -62px calc((min(100vw, 1280px) - 100%) / -2) 0; opacity: .44; background-position: center, center 25%; }
+.create-experience__decorations { position: absolute; z-index: 0; inset: -8px -24px 0; overflow: hidden; pointer-events: none; }
+.create-experience__decorations img { position: absolute; height: auto; object-fit: contain; filter: drop-shadow(0 5px 12px rgb(0 0 0 / 34%)); mix-blend-mode: screen; }
+.create-experience__heading, .create-experience__layout { position: relative; z-index: 1; }
+.create-experience__heading { flex: 0 0 auto; margin: 0 0 12px; text-align: left; }
+.create-experience__heading h1 { margin: 4px 0 3px; font-size: clamp(27px, 2.4vw, 34px); }
+.create-experience__heading>p:last-child { margin: 0; font-size: 12px; line-height: 1.4; }
+.create-experience__layout { min-height: 0; flex: 0 0 auto; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); align-items: stretch; gap: 18px; }
+.create-form-panel, .calendar-live-preview { height: auto; min-height: 0; }
+.create-form-panel { overflow: auto; padding: 12px 16px; border-radius: 16px; background: linear-gradient(155deg, rgb(35 29 67 / 83%), rgb(23 22 51 / 89%)); }
+.create-form-panel__intro { align-items: center; gap: 9px; margin-bottom: 10px; }
+.create-form-panel__step { width: 30px; min-width: 30px; }
+.create-form-panel__intro h2 { font-size: 20px; }
+.create-form-panel__intro p { margin-top: 2px; font-size: 11px; }
+.create-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; }
+.create-field { gap: 4px; }
+.create-field>label, .theme-picker legend { font-size: 11px; }
+.create-field input { min-height: 40px; border-radius: 9px; padding: 8px 10px; font-size: 12px; }
+.create-field__meta { font-size: 9px; }
+.create-field__meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.create-field__hint { font-size: 9px; }
+.theme-picker, .create-form__date-zone, .create-form__security, .create-form__message, .create-form>.mw-button, .create-form__privacy { grid-column: 1 / -1; }
+.theme-picker__hint { display: none; }
+.theme-picker legend { margin-bottom: 6px; }
+.theme-picker__options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.theme-option { min-height: 56px; gap: 6px !important; border-radius: 9px; padding: 6px 16px 6px 6px; }
+.theme-option__thumbnail { width: 25px; min-width: 25px; height: 38px; border-radius: 5px; }
+.theme-option__copy { align-self: center; }
+.theme-option__copy strong { display: -webkit-box; overflow: hidden; font-size: 9px; line-height: 1.18; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.theme-option__copy>span { display: none; }
+.theme-option__check { top: 5px; right: 5px; width: 13px; font-size: 8px; }
+.create-form__date-zone { gap: 10px; }
+.create-form__security { align-items: center; padding-top: 7px; }
+.create-form__security-mark { font-size: 13px; }
+.create-form__security .turnstile-note { font-size: 9px; }
+.create-form>.mw-button { min-height: 44px; }
+.create-form__privacy { font-size: 9px; line-height: 1.25; }
+.create-form .mw-error { font-size: 11px; }
+.calendar-live-preview { padding: 15px 20px; }
+.calendar-live-preview__header { margin-bottom: 8px; }
+.calendar-live-preview__header h2 { margin-top: 4px; font-size: clamp(20px, 2vw, 25px); }
+.calendar-live-preview__theme { min-height: 30px; padding-inline: 10px; font-size: 9px; }
+.calendar-live-preview__plaque { min-height: 38px; margin-bottom: 7px; padding: 6px 10px; }
+.calendar-live-preview__plaque strong { font-size: 13px; }
+.calendar-live-preview__doors { gap: 6px 9px; }
+.calendar-live-preview__door { gap: 3px; }
+.calendar-live-preview__door-face { aspect-ratio: var(--preview-door-aspect, .84); border-radius: 7px; }
+.calendar-live-preview__date { min-height: 14px; font-size: 9px; }
+.calendar-live-preview__timezone { margin-top: 6px; padding-top: 6px; font-size: 9px; }
+.calendar-live-preview__calendar--framed .calendar-live-preview__door-face { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.calendar-live-preview__calendar--framed .calendar-live-preview__date { color: #f4eefb; text-shadow: 0 1px 3px rgb(7 8 23 / 85%); }
+.calendar-live-preview--snow-crystal-wishes .calendar-live-preview__calendar--framed::after { background: radial-gradient(ellipse at center, rgb(11 24 47 / 92%) 0 62%, rgb(11 24 47 / 70%) 78%, transparent 91%); }
+/* The six supplied panoramas replace the global midnight scene while selected. */
+.app-shell:has(.create-experience[data-theme="midnight-gold-fireworks"]) > .night-sky,
+.app-shell:has(.create-experience[data-theme="snow-crystal-wishes"]) > .night-sky,
+.app-shell:has(.create-experience[data-theme="red-envelope-festival"]) > .night-sky,
+.app-shell:has(.create-experience[data-theme="wish-lantern-garden"]) > .night-sky,
+.app-shell:has(.create-experience[data-theme="golden-celebration"]) > .night-sky,
+.app-shell:has(.create-experience[data-theme="cozy-cabin-winter"]) > .night-sky { opacity: 0; }
+.create-experience:is([data-theme="midnight-gold-fireworks"], [data-theme="snow-crystal-wishes"], [data-theme="red-envelope-festival"], [data-theme="wish-lantern-garden"], [data-theme="golden-celebration"], [data-theme="cozy-cabin-winter"])::before {
+  position: fixed; z-index: 0; inset: 0; opacity: .94;
+  background-image: linear-gradient(180deg, rgb(11 13 31 / 43%), rgb(17 20 44 / 62%)), var(--create-scene);
+  background-position: center; background-size: cover;
+}
+@media (max-width: 1100px) {
+  .app-shell__content:has(.create-experience) { display: block; height: auto; }
+  .app-shell__content:has(.create-experience) .site-header { height: 72px; }
+  .create-experience { min-height: 0; flex: initial; padding: 18px 0 54px; }
+  .create-experience__heading { margin-bottom: 18px; }
+  .create-experience__heading h1 { margin: 8px 0; font-size: clamp(32px, 4vw, 42px); }
+  .create-experience__heading>p:last-child { max-width: 600px; font-size: 14px; }
+  .create-experience__layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .create-form-panel, .calendar-live-preview { height: auto; }
+  .create-form-panel { overflow: visible; padding: 20px; }
+  .create-form-panel__intro { margin-bottom: 18px; }
+  .create-form { gap: 15px; }
+  .create-field>label, .theme-picker legend { font-size: 13px; }
+  .create-field input { min-height: 46px; font-size: 14px; }
+  .create-field__meta { font-size: 11px; }
+  .theme-picker__hint { display: block; }
+  .theme-picker__options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .theme-option { min-height: 74px; gap: 9px !important; padding: 8px 24px 8px 8px; }
+  .theme-option__thumbnail { width: 37px; min-width: 37px; height: 51px; }
+  .theme-option__copy strong { display: block; font-size: 12px; }
+  .theme-option__copy>span { display: block; font-size: 9px; }
+  .create-form__date-zone { gap: 12px; }
+  .create-form__security { padding-top: 12px; }
+  .create-form>.mw-button { min-height: 50px; }
+  .create-form__privacy { font-size: 10px; }
+  .calendar-live-preview { padding: 20px; }
+  .calendar-live-preview__doors { gap: 10px 12px; }
+  .calendar-live-preview__door-face { aspect-ratio: var(--preview-door-aspect, .98); }
+  .calendar-live-preview__date { min-height: 18px; font-size: 11px; }
+  .calendar-live-preview__timezone { margin-top: 14px; padding-top: 12px; font-size: 11px; }
+  .create-experience__decorations { inset: 0 -20px; }
+}
+@media (max-width: 600px) {
+  .app-shell__content:has(.create-experience) .site-header { height: 64px; }
+  .create-experience { padding: 16px 0 48px; }
+  .create-experience__heading { margin: 14px 0 18px; }
+  .create-experience__heading h1 { font-size: 35px; }
+  .create-form { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .create-form>.create-field { grid-column: 1 / -1; }
+  .create-form__date-zone { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .theme-picker__options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calendar-live-preview__doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+  .calendar-live-preview__door-face { aspect-ratio: .78; }
+  .create-experience__decorations { opacity: .65; }
+}
+@media (max-height: 820px) and (min-width: 1101px) {
+  .create-experience__heading { margin-bottom: 7px; }
+  .create-experience__heading h1 { margin: 2px 0; font-size: 27px; }
+  .create-experience__heading>p:last-child { font-size: 11px; }
+  .create-form-panel { padding-block: 11px; }
+  .create-form { gap: 6px 9px; }
+  .calendar-live-preview { padding-block: 12px; }
+  .calendar-live-preview__door-face { aspect-ratio: 1.05; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .create-experience::before { transition: none; }
+}
 
 @media (max-width: 900px) {
   .create-experience { padding-top: 22px; }
@@ -614,4 +903,342 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .created-success__owner-button { width: 100%; }
   .friend-create-cta { align-items: stretch; flex-direction: column; margin-top: 18px; padding: 16px; }
   .friend-create-cta>.mw-button { width: 100%; justify-content: center; }
+}
+
+/* Preview number plates follow the supplied calendar art, while live calendar doors keep their existing numbering. */
+.calendar-live-preview__door-face .door-number--preview {
+  top: var(--number-y, 43%); left: var(--number-x, 50%); width: clamp(30px, 3.2vw, 44px); min-width: 0; height: auto; aspect-ratio: 1.8 / 1;
+  transform: translate(-50%, -50%); border: 1px solid #f7dfa8 !important; border-radius: 6px !important;
+  background: linear-gradient(145deg, #fff0bf 0%, #e8bf73 48%, #b68c41 100%) !important;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 75%), inset 0 -2px 2px rgb(103 65 31 / 30%), 0 2px 5px rgb(20 11 20 / 44%) !important;
+  color: #35271e; font-size: clamp(10px, .9vw, 13px);
+}
+
+/* Theme frame stage: background scene, live calendar layer, and frame art share one canvas. */
+.theme-calendar-frame { width: 100%; min-width: 0; }
+.theme-calendar-frame__stage { position: relative; isolation: isolate; width: 100%; aspect-ratio: var(--frame-aspect); container-type: inline-size; overflow: hidden; background: color-mix(in srgb, var(--frame-paper), #11142c 46%); }
+.theme-calendar-frame__scene { position: absolute; z-index: 0; inset: 0; background-image: linear-gradient(180deg, color-mix(in srgb, var(--frame-paper), transparent 48%), color-mix(in srgb, var(--frame-paper), #11142c 28%)), var(--frame-scene); background-position: center; background-size: cover; opacity: .7; }
+.theme-calendar-frame__decoration { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.theme-calendar-frame--foreground .theme-calendar-frame__decoration { z-index: 3; }
+.theme-calendar-frame__decoration>img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.theme-calendar-frame__content { position: absolute; z-index: 2; top: var(--frame-y); left: var(--frame-x); display: flex; width: var(--frame-width); height: var(--frame-height); min-width: 0; min-height: 0; flex-direction: column; gap: clamp(2px, 1.05cqw, 10px); overflow: hidden; padding: clamp(3px, 1.15cqw, 14px) clamp(4px, 1.45cqw, 16px); }
+.theme-calendar-frame__title { flex: 0 0 auto; min-height: 0; margin: 0; padding: clamp(3px, .8cqw, 9px) clamp(4px, 1cqw, 12px); gap: clamp(4px, .8cqw, 9px); }
+.theme-calendar-frame__title strong { font-size: clamp(7px, 1.25cqw, 15px); }
+.theme-calendar-frame__title>span { font-size: clamp(6px, .9cqw, 11px); }
+.theme-calendar-frame__grid { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: repeat(var(--frame-desktop-columns), minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: clamp(2px, calc(100cqw * var(--frame-gap)), 12px); overflow: hidden; }
+.theme-calendar-frame__door { display: grid; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; justify-items: stretch; gap: clamp(1px, .36cqw, 4px); overflow: hidden; }
+.theme-calendar-frame__door { grid-template-rows: minmax(0, 1fr); }
+.theme-calendar-frame__door-face { position: relative; display: grid; width: 100%; height: auto; max-height: 100%; min-height: 0; aspect-ratio: var(--frame-card-aspect); align-self: center; justify-self: center; place-items: center; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.theme-calendar-frame__door-image { position: absolute; top: var(--door-art-top, 0); left: var(--door-art-left, 0); display: block; width: var(--door-art-width, 100%); height: var(--door-art-height, 100%); max-width: none; object-fit: fill; object-position: center; }
+.theme-calendar-frame__door-face .door-number--preview { top: var(--number-y, var(--frame-door-number-y)); left: var(--number-x, 50%); width: var(--number-width, clamp(16px, 5.4cqw, 46px)); min-width: 0; height: auto; aspect-ratio: 1.8 / 1; transform: translate(-50%, -50%); font-size: clamp(6px, 1.15cqw, 13px); }
+.theme-calendar-frame__date { display: block; min-height: 0; color: #fff8ea; font-size: clamp(5px, .82cqw, 10px); line-height: 1.2; text-shadow: 0 1px 3px #090817; white-space: nowrap; }
+.theme-calendar-frame__footer { flex: 0 0 auto; margin: 0; border-top: 1px solid color-mix(in srgb, var(--frame-accent), transparent 72%); padding: clamp(2px, .55cqw, 7px) 0 0; color: #f1e8d7; font-size: clamp(5px, .75cqw, 9px); line-height: 1.2; }
+.theme-calendar-frame__footer strong { color: #fff5dc; }
+
+/* House and graduation do not have independent frame files, so use authored CSS borders. */
+.theme-calendar-frame--css .theme-calendar-frame__decoration { inset: 2.2%; border: clamp(3px, .85cqw, 10px) double color-mix(in srgb, var(--frame-accent), #6a482f 38%); border-radius: 2.2cqw; background: linear-gradient(145deg, color-mix(in srgb, var(--frame-paper), #fff 7%), color-mix(in srgb, var(--frame-paper), #100c20 30%)); box-shadow: inset 0 0 0 1.2cqw rgb(15 10 19 / 35%), 0 1.5cqw 3cqw rgb(0 0 0 / 32%); }
+.theme-calendar-frame--css .theme-calendar-frame__decoration::before { position: absolute; inset: 1.1cqw; border: 1px solid color-mix(in srgb, var(--frame-accent), transparent 42%); border-radius: 1.1cqw; content: ""; }
+.theme-calendar-frame--house .theme-calendar-frame__decoration { background: repeating-linear-gradient(0deg, transparent 0 11%, rgb(245 215 157 / 5%) 11.2% 11.5%, transparent 11.8% 24%), linear-gradient(145deg, #4a342e, #201922 72%); }
+.theme-calendar-frame--graduation .theme-calendar-frame__decoration { border-color: #b89b68; background: linear-gradient(145deg, #463657, #241f39 72%); }
+.theme-calendar-frame--graduation .theme-calendar-frame__decoration::after { position: absolute; top: 0; right: 0; left: 0; height: 5%; border-bottom: 1px solid rgb(237 207 136 / 50%); background: linear-gradient(90deg, transparent, rgb(237 207 136 / 18%), transparent); content: ""; }
+
+.theme-calendar-frame__debug { position: absolute; z-index: 5; inset: 0; color: #fff; font: 700 clamp(8px, 1.4cqw, 14px)/1.2 ui-monospace, monospace; pointer-events: none; }
+.theme-calendar-frame__debug-canvas, .theme-calendar-frame__debug-content-label, .theme-calendar-frame__debug-safe-label { position: absolute; z-index: 2; top: 0; left: 0; padding: 3px 5px; background: #063b30; }
+.theme-calendar-frame__debug-content-label { top: var(--frame-y); left: var(--frame-x); background: #782262; }
+.theme-calendar-frame__debug-safe-label { top: auto; right: 0; bottom: 0; left: auto; background: #075d43; }
+.theme-calendar-frame__debug-safe-area { position: absolute; top: var(--safe-y); left: var(--safe-x); width: var(--safe-width); height: var(--safe-height); outline: 2px dashed #38ffad; outline-offset: -2px; }
+.theme-calendar-frame__stage[data-frame-debug="true"] { outline: 2px solid #25f3b4; outline-offset: -2px; }
+.theme-calendar-frame__stage[data-frame-debug="true"] .theme-calendar-frame__content { outline: 2px dashed #ff4bd8; background: rgb(255 75 216 / 8%); }
+.theme-calendar-frame__stage[data-frame-debug="true"] .theme-calendar-frame__grid { outline: 2px solid #ffe348; outline-offset: -2px; }
+.theme-calendar-frame__stage[data-frame-debug="true"] .theme-calendar-frame__door { outline: 1px solid #ff5b55; outline-offset: -1px; }
+
+@media (max-width: 700px) {
+  .theme-calendar-frame__grid { grid-template-columns: repeat(var(--frame-mobile-columns), minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .theme-calendar-frame__content { gap: clamp(1px, .7cqw, 6px); padding: clamp(2px, .85cqw, 8px) clamp(3px, 1cqw, 10px); }
+  .theme-calendar-frame__title { gap: 3px; padding: 2px 4px; }
+  .theme-calendar-frame__title strong { font-size: clamp(8px, 1.9cqw, 11px); }
+  .theme-calendar-frame__door-face .door-number--preview { width: clamp(20px, 7cqw, 31px); font-size: clamp(8px, 1.8cqw, 11px); }
+  .theme-calendar-frame__date { font-size: clamp(7px, 1.5cqw, 9px); }
+  .theme-calendar-frame__footer { font-size: clamp(7px, 1.35cqw, 9px); }
+  .theme-calendar-frame__footer { padding-top: 2px; }
+}
+
+/* Door visual standard: remove the per-door date row and use its space for the art. */
+.theme-calendar-frame__grid { grid-template-rows: repeat(3, minmax(0, 1fr)); gap: clamp(1px, calc(100cqw * var(--frame-row-gap)), 10px) clamp(1px, calc(100cqw * var(--frame-column-gap)), 10px); }
+.theme-calendar-frame__door { grid-template-rows: minmax(0, 1fr); gap: 0; }
+.theme-calendar-frame__door-face { max-height: 100%; }
+.theme-calendar-frame__date { display: none; }
+.door-card__action { min-height: 0; aspect-ratio: var(--door-card-aspect, .82); padding: 0; }
+.door-card__image, .door-card__hover-image { top: var(--door-art-top, 0); left: var(--door-art-left, 0); width: var(--door-art-width, 100%); height: var(--door-art-height, 100%); max-width: none; object-fit: fill; }
+@media (max-width: 700px) {
+  .theme-calendar-frame__grid { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .door-card__action { min-height: 0; }
+}
+
+/* Creation page: match the supplied cabinet-led creator layout. */
+.create-experience { width: min(100%, 1280px); padding: 8px 0 14px; }
+.create-experience__heading { margin: 0 0 12px; text-align: left; }
+.create-experience__heading h1 { margin: 4px 0 3px; font-size: clamp(29px, 2.8vw, 38px); }
+.create-experience__heading>p:last-child { max-width: none; margin: 0; font-size: 12px; }
+.create-experience__layout { min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: stretch; gap: 18px; }
+.create-form-panel { height: 100%; overflow: visible; padding: 15px 16px; border-radius: 17px; background: linear-gradient(155deg, rgb(35 29 67 / 91%), rgb(23 22 51 / 94%)); }
+.create-form-panel__intro { align-items: center; gap: 9px; margin-bottom: 10px; }
+.create-form-panel__step { width: 30px; min-width: 30px; }
+.create-form-panel__intro h2 { font-size: 20px; }
+.create-form-panel__intro p { margin-top: 2px; font-size: 11px; }
+.create-form { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.create-form>.create-field { grid-column: 1 / -1; }
+.create-field { gap: 4px; }
+.create-field>label, .theme-picker legend { font-size: 11px; }
+.create-field input { min-height: 42px; border-radius: 9px; padding: 8px 10px; font-size: 13px; }
+.create-field__meta, .create-field__hint { font-size: 9px; }
+.create-field__meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-picker legend { margin-bottom: 6px; }
+.theme-picker__hint { display: none; }
+.theme-picker__options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.theme-option { min-height: 51px; gap: 7px !important; padding: 5px 21px 5px 6px; border-radius: 9px; }
+.theme-option__thumbnail { width: 32px; min-width: 32px; height: 40px; border-radius: 5px; }
+.theme-option__copy { gap: 0; }
+.theme-option__copy strong { font-size: 11px; }
+.theme-option__copy>span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.theme-option__check { top: 5px; right: 5px; width: 14px; }
+.create-form__date-zone { gap: 8px; }
+.create-form__security { padding-top: 9px; }
+.create-form>.mw-button { min-height: 46px; }
+.create-form__privacy { font-size: 9px; }
+
+.calendar-live-preview { display: flex; height: 100%; flex-direction: column; justify-content: center; gap: 0; padding: 17px 20px 13px; }
+.calendar-live-preview__header { margin-bottom: 4px; }
+.calendar-live-preview__header .mw-eyebrow { margin: 0; }
+.calendar-live-preview__theme { min-height: 30px; padding-inline: 10px; font-size: 10px; }
+.calendar-live-preview__meta { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 9px; }
+.calendar-live-preview__meta h2 { min-width: 0; overflow: hidden; margin: 0; color: var(--parchment); font: 600 clamp(21px, 2vw, 28px)/1.18 'Playfair Display', Georgia, serif; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-live-preview__meta p { flex: 0 0 auto; margin: 0; color: #c4bad5; font: 500 10px/1.4 Inter, sans-serif; white-space: nowrap; }
+.theme-calendar-frame { width: min(100%, 780px); margin-inline: auto; }
+.theme-calendar-frame__stage { background: transparent; }
+.theme-calendar-frame__scene { display: none; }
+.theme-calendar-frame__content { display: block; overflow: visible; padding: 0; }
+.theme-calendar-frame__grid { width: 100%; height: 100%; align-content: stretch; }
+.theme-calendar-frame__door-face { width: 100%; }
+.calendar-live-preview__hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; color: #c4bad5; font-size: 10px; line-height: 1.4; text-align: center; }
+.calendar-live-preview__hint span { color: var(--preview-accent); }
+
+@media (max-width: 1100px) and (min-width: 901px) {
+  .create-experience__layout { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 12px; }
+  .create-form-panel { padding-inline: 12px; }
+  .calendar-live-preview { padding-inline: 12px; }
+  .calendar-live-preview__meta { flex-wrap: wrap; gap: 3px 9px; }
+  .calendar-live-preview__meta p { white-space: normal; }
+}
+@media (max-width: 900px) {
+  .app-shell__content:has(.create-experience) { display: block; height: auto; min-height: 100vh; }
+  .app-shell__content:has(.create-experience) .site-header { height: 64px; }
+  .create-experience { min-height: 0; padding: 17px 0 48px; }
+  .create-experience__heading { margin: 12px 0 17px; }
+  .create-experience__heading h1 { font-size: clamp(32px, 5vw, 42px); }
+  .create-experience__heading>p:last-child { font-size: 14px; }
+  .create-experience__layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .create-form-panel, .calendar-live-preview { height: auto; }
+  .calendar-live-preview { grid-row: 1; }
+  .create-form-panel { grid-row: 2; padding: 19px; }
+  .create-form-panel__intro { margin-bottom: 15px; }
+  .create-form { gap: 12px; }
+  .create-field>label, .theme-picker legend { font-size: 13px; }
+  .create-field input { min-height: 46px; font-size: 14px; }
+  .create-field__meta, .create-field__hint { font-size: 11px; }
+  .theme-picker__hint { display: block; margin-bottom: 8px; }
+  .theme-option { min-height: 67px; gap: 9px !important; padding: 7px 26px 7px 8px; }
+  .theme-option__thumbnail { width: 37px; min-width: 37px; height: 48px; }
+  .theme-option__copy { gap: 3px; }
+  .theme-option__copy strong { font-size: 12px; }
+  .theme-option__copy>span { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; font-size: 9px; }
+  .create-form__date-zone { gap: 12px; }
+  .calendar-live-preview { padding: 19px; }
+  .calendar-live-preview__meta { margin-bottom: 12px; }
+  .calendar-live-preview__meta h2 { font-size: 24px; }
+  .calendar-live-preview__meta p { font-size: 11px; }
+  .theme-calendar-frame { width: 100%; }
+  .calendar-live-preview__hint { margin-top: 11px; font-size: 11px; }
+}
+@media (max-width: 600px) {
+  .create-experience { padding: 16px 0 45px; }
+  .create-experience__heading h1 { font-size: 35px; }
+  .create-form-panel { padding: 16px 14px; }
+  .theme-option { min-height: 63px; gap: 7px !important; padding: 6px 22px 6px 6px; }
+  .theme-option__thumbnail { width: 32px; min-width: 32px; height: 43px; }
+  .theme-option__copy strong { font-size: 11px; }
+  .theme-option__copy>span { font-size: 8px; }
+  .create-form__date-zone { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .calendar-live-preview { padding: 15px 12px 11px; }
+  .calendar-live-preview__header { align-items: flex-start; }
+  .calendar-live-preview__theme { min-height: 27px; max-width: 46%; font-size: 9px; }
+  .calendar-live-preview__meta { align-items: flex-start; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .calendar-live-preview__meta h2 { max-width: 100%; font-size: 22px; }
+  .calendar-live-preview__meta p { font-size: 10px; }
+  .calendar-live-preview__hint { margin-top: 8px; font-size: 10px; }
+}
+@media (max-height: 780px) and (min-width: 901px) {
+  .create-experience__heading { margin-bottom: 8px; }
+  .create-experience__heading h1 { font-size: 30px; }
+  .create-experience__layout { height: calc(100dvh - 178px); flex: 1 1 auto; }
+  .create-form-panel { height: auto; min-height: 0; overflow: visible; padding: 8px 12px; }
+  .create-form-panel__intro { margin-bottom: 5px; }
+  .create-form { gap: 5px; }
+  .create-field { position: relative; gap: 3px; }
+  .create-field input { min-height: 37px; padding-block: 6px; }
+  .create-field__meta span:first-child, .create-field__hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .theme-picker__options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .theme-option { min-height: 48px; gap: 4px !important; padding: 4px 14px 4px 4px; }
+  .theme-option__thumbnail { width: 25px; min-width: 25px; height: 33px; }
+  .theme-option__copy strong { display: block; overflow: visible; font-size: 8px; line-height: 1.12; text-overflow: clip; white-space: normal; word-break: normal; -webkit-line-clamp: unset; -webkit-box-orient: initial; overflow-wrap: normal; }
+  .theme-option__check { top: 3px; right: 3px; width: 12px; }
+  .create-form__security { padding-top: 5px; }
+  .calendar-live-preview { height: auto; min-height: 0; overflow: hidden; padding: 11px 14px; }
+  .calendar-live-preview__meta { margin-bottom: 5px; }
+  .calendar-live-preview__meta h2 { font-size: 21px; }
+  .theme-calendar-frame { width: min(100%, 560px); }
+  .calendar-live-preview__hint { margin-top: 5px; }
+}
+
+/* Let the theme art sit directly in the shared frame and use each tile fully. */
+.theme-calendar-frame__door {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.theme-calendar-frame__door-face {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.theme-calendar-frame__door-face::after { display: none; }
+.theme-calendar-frame__door-image {
+  transform: scale(1.055);
+  transform-origin: center;
+}
+.theme-calendar-frame--midnight-gold-fireworks .theme-calendar-frame__door-image,
+.theme-calendar-frame--snow-crystal-wishes .theme-calendar-frame__door-image,
+.theme-calendar-frame--red-envelope-festival .theme-calendar-frame__door-image,
+.theme-calendar-frame--wish-lantern-garden .theme-calendar-frame__door-image,
+.theme-calendar-frame--golden-celebration .theme-calendar-frame__door-image,
+.theme-calendar-frame--cozy-cabin-winter .theme-calendar-frame__door-image,
+.door-card[data-theme="midnight-gold-fireworks"] .door-card__image,
+.door-card[data-theme="snow-crystal-wishes"] .door-card__image,
+.door-card[data-theme="red-envelope-festival"] .door-card__image,
+.door-card[data-theme="wish-lantern-garden"] .door-card__image,
+.door-card[data-theme="golden-celebration"] .door-card__image,
+.door-card[data-theme="cozy-cabin-winter"] .door-card__image { object-fit: contain; }
+@media (max-width: 700px) {
+  .theme-calendar-frame__door-image { transform: scale(1.025); }
+}
+
+.theme-calendar-frame__mobile-ornaments { display: none; }
+
+/* A portrait cabinet gives the mobile 3 × 4 grid room to show complete door art. */
+@media (max-width: 700px) {
+  .theme-calendar-frame__stage {
+    aspect-ratio: 4 / 5;
+    border-radius: 18px;
+    background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--frame-paper), #fff 9%), var(--frame-paper) 76%);
+  }
+  .theme-calendar-frame__decoration {
+    z-index: 1;
+    inset: 0;
+    border: clamp(7px, 2.4cqw, 12px) solid color-mix(in srgb, var(--frame-accent), #4a2734 45%);
+    border-radius: inherit;
+    background: none;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--frame-accent), transparent 30%), inset 0 0 28px rgb(0 0 0 / 36%);
+  }
+  .theme-calendar-frame__decoration > img { display: none; }
+  .theme-calendar-frame__decoration::before {
+    position: absolute;
+    inset: 6px;
+    border: 1px solid color-mix(in srgb, var(--frame-accent), transparent 28%);
+    border-radius: 9px;
+    content: "";
+  }
+  .theme-calendar-frame__decoration::after {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    padding: 0 9px;
+    transform: translateX(-50%);
+    color: var(--frame-accent);
+    background: var(--frame-paper);
+    font: 22px/1 'Playfair Display', Georgia, serif;
+    content: "✦";
+  }
+  .theme-calendar-frame--art .theme-calendar-frame__decoration::after { display: none; }
+  .theme-calendar-frame__mobile-ornaments { position: absolute; z-index: 4; inset: 0; display: block; pointer-events: none; }
+  .theme-calendar-frame__mobile-ornaments img { position: absolute; display: block; object-fit: contain; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 45%)); }
+  .theme-calendar-frame__mobile-crest { top: 2px; left: 50%; width: clamp(24px, 8cqw, 34px); height: clamp(24px, 8cqw, 34px); transform: translateX(-50%); }
+  .theme-calendar-frame__mobile-corner { bottom: 2px; width: clamp(26px, 9cqw, 36px); height: clamp(26px, 9cqw, 36px); }
+  .theme-calendar-frame__mobile-corner--left { left: 3px; }
+  .theme-calendar-frame__mobile-corner--right { right: 3px; transform: scaleX(-1); }
+  .theme-calendar-frame__content {
+    top: 8%;
+    left: 7%;
+    width: 86%;
+    height: 82%;
+    overflow: hidden;
+  }
+  .theme-calendar-frame__grid { overflow: visible; }
+  .theme-calendar-frame__door-face {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: var(--frame-card-aspect);
+  }
+  .theme-calendar-frame__door-face .calendar-live-preview__door-image {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: none;
+  }
+  .theme-calendar-frame--midnight-gold-fireworks .theme-calendar-frame__decoration { border-color: #a27847; background: linear-gradient(145deg, rgb(91 38 49 / 44%), transparent 33%); }
+  .theme-calendar-frame--snow-crystal-wishes .theme-calendar-frame__decoration { border-color: #a4d4ee; background: linear-gradient(145deg, rgb(177 230 255 / 18%), transparent 48%); }
+  .theme-calendar-frame--snow-crystal-wishes .theme-calendar-frame__decoration::after { content: "❄"; }
+  .theme-calendar-frame--red-envelope-festival .theme-calendar-frame__decoration { border-color: #bc8542; background: linear-gradient(145deg, rgb(128 23 37 / 46%), transparent 42%); }
+  .theme-calendar-frame--red-envelope-festival .theme-calendar-frame__decoration::after { content: "◆"; }
+  .theme-calendar-frame--wish-lantern-garden .theme-calendar-frame__decoration { border-color: #bf854e; background: linear-gradient(145deg, rgb(128 45 58 / 37%), transparent 44%); }
+  .theme-calendar-frame--wish-lantern-garden .theme-calendar-frame__decoration::after { content: "◇"; }
+  .theme-calendar-frame--golden-celebration .theme-calendar-frame__decoration { border-color: #c9a65e; background: linear-gradient(145deg, rgb(189 139 48 / 26%), transparent 42%); }
+  .theme-calendar-frame--cozy-cabin-winter .theme-calendar-frame__decoration { border-color: #8d6848; background: linear-gradient(145deg, rgb(55 83 51 / 32%), transparent 46%); }
+  .theme-calendar-frame--cozy-cabin-winter .theme-calendar-frame__decoration::after { content: "❋"; }
+  .theme-calendar-frame--house .theme-calendar-frame__decoration { border-color: #8b6547; }
+  .theme-calendar-frame--graduation .theme-calendar-frame__decoration { border-color: #b89b68; }
+}
+
+/* Preview doors invite inspection without revealing or creating any wish data. */
+.theme-calendar-frame__door-face {
+  appearance: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 240ms ease, filter 240ms ease;
+}
+.theme-calendar-frame__door-face .calendar-live-preview__door-image { pointer-events: none; }
+.theme-calendar-frame__door-face:focus-visible {
+  outline: 2px solid var(--frame-accent);
+  outline-offset: -2px;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--frame-accent), transparent 35%));
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .theme-calendar-frame__door-face:hover {
+    transform: translateY(-3px) scale(1.045);
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--frame-accent), transparent 32%));
+  }
+}
+.theme-calendar-frame__door-face[data-preview-state="opening"] {
+  transform: perspective(420px) rotateY(-17deg) translateX(-3px) scale(.97);
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--frame-accent), transparent 14%));
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-calendar-frame__door-face,
+  .theme-calendar-frame__door-face:hover,
+  .theme-calendar-frame__door-face[data-preview-state="opening"] { transform: none; transition: none; }
 }

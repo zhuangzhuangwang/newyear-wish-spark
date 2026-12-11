@@ -1,6 +1,6 @@
-import type { CSSProperties } from "react";
 import { getCalendarTheme, type CalendarThemeId } from "../../config/calendar-themes";
 import { formatCalendarPreviewDate, getCalendarPreviewDates } from "../../lib/calendar-preview";
+import { ThemeCalendarFrame } from "./ThemeCalendarFrame";
 
 interface CalendarLivePreviewProps {
   title: string;
@@ -12,40 +12,23 @@ interface CalendarLivePreviewProps {
 export function CalendarLivePreview({ title, themeId, startDate, timezone }: CalendarLivePreviewProps) {
   const theme = getCalendarTheme(themeId);
   const dates = getCalendarPreviewDates(startDate);
-  const palette = {
-    "--preview-background": theme.background,
-    "--preview-door": theme.doorColor,
-    "--preview-accent": theme.accentColor,
-  } as CSSProperties;
 
-  return <aside className={`calendar-live-preview calendar-live-preview--${theme.id}`} data-theme={theme.id} style={palette} aria-labelledby="calendar-preview-title">
+  return <aside className={`calendar-live-preview calendar-live-preview--${theme.id}`} data-theme={theme.id} aria-label="Live calendar preview">
     <div className="calendar-live-preview__header">
       <div>
         <p className="mw-eyebrow">A LITTLE SNEAK PEEK</p>
-        <h2 id="calendar-preview-title">Your 12-door calendar</h2>
       </div>
       <span className="calendar-live-preview__theme">{theme.name}</span>
     </div>
-    <div className="calendar-live-preview__plaque" aria-live="polite">
-      <span aria-hidden="true">✦</span>
-      <strong>{title.trim() || "Your calendar name"}</strong>
-      <span aria-hidden="true">✦</span>
+    <div className="calendar-live-preview__meta">
+      <h2 id="calendar-preview-title" aria-live="polite">{title.trim() || "Your calendar name"}</h2>
+      <p aria-label="Calendar reveal date range and time zone">
+        {dates.length === 12 ? <><time dateTime={dates[0]}>{formatCalendarPreviewDate(dates[0])}</time><span aria-hidden="true"> – </span><time dateTime={dates[11]}>{formatCalendarPreviewDate(dates[11])}</time></> : <span>Choose a valid first reveal date</span>}
+        <span aria-hidden="true"> · </span>{timezone || "Your time zone"}
+      </p>
     </div>
-    <ol className="calendar-live-preview__doors" aria-label="Preview of twelve reveal dates">
-      {Array.from({ length: 12 }, (_, index) => {
-        const date = dates[index];
-        return <li className="calendar-live-preview__door" data-door-number={index + 1} key={index}>
-          <div className="calendar-live-preview__door-face">
-            <span className="calendar-live-preview__wood" aria-hidden="true" />
-            <span className="calendar-live-preview__decoration" aria-hidden="true">{theme.decorativeStyle === "hearts" ? "♥" : theme.decorativeStyle === "evergreen" ? "❧" : theme.decorativeStyle === "confetti" ? "✦" : "✧"}</span>
-            <span className="calendar-live-preview__number">{String(index + 1).padStart(2, "0")}</span>
-            <span className="calendar-live-preview__handle" aria-hidden="true" />
-          </div>
-          {date ? <time className="calendar-live-preview__date" dateTime={date}>{formatCalendarPreviewDate(date)}</time> : <span className="calendar-live-preview__date">Choose a date</span>}
-        </li>;
-      })}
-    </ol>
-    <p className="calendar-live-preview__timezone"><span aria-hidden="true">◷</span> Reveal dates in <strong>{timezone || "your time zone"}</strong></p>
+    <ThemeCalendarFrame theme={theme} />
+    <p className="calendar-live-preview__hint"><span aria-hidden="true">✧</span> Twelve doors, one little surprise each day.</p>
     <p className="sr-only">This is a preview only. No wishes have been added yet.</p>
   </aside>;
 }

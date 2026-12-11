@@ -4,19 +4,19 @@ import { mkdir } from "node:fs/promises";
 const artifactDir = "e2e/artifacts/phase-2-4-3";
 
 async function createAndFinish(page: Page, title = "Winter's First Light") {
-  await page.goto("/create");
+  await page.goto("/");
   await page.getByLabel("Your Name").fill("MomentWorld Host");
   await page.getByLabel("Calendar Name").fill(title);
-  await page.getByRole("radio", { name: /Valentine’s Day/i }).check();
+  await page.getByRole("radio", { name: /Wish Lantern Garden/i }).check();
   await page.getByLabel("First Reveal Date").fill("2026-12-31");
   await page.getByLabel("Calendar Time Zone").fill("UTC");
   let posts = 0;
   page.on("request", request => { if (request.method() === "POST" && new URL(request.url()).pathname === "/api/calendars") posts += 1; });
   await page.getByRole("button", { name: /Create My Calendar/i }).click();
   await expect(page.getByRole("heading", { name: "Your Calendar Is Ready!" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your Calendar Is Ready!" }).getByRole("heading", { name: title })).toBeVisible();
   await expect(page.locator(".calendar-live-preview__door")).toHaveCount(12);
-  await expect(page.locator(".calendar-live-preview")).toHaveAttribute("data-theme", "valentine");
+  await expect(page.locator(".calendar-live-preview")).toHaveAttribute("data-theme", "wish-lantern-garden");
   expect(posts).toBe(1);
   return {
     shareUrl: await page.getByLabel("Friend invitation link").inputValue(),
@@ -151,7 +151,7 @@ test("friend submission reveals a create CTA without resetting guest quota or se
   await mkdir(artifactDir, { recursive: true });
   await guestPage.screenshot({ path: `${artifactDir}/friend-submission-success-cta.png`, fullPage: true });
   await guestPage.getByRole("link", { name: "Create Your Own Calendar" }).click();
-  await expect(guestPage).toHaveURL(/\/create$/);
+  await expect(guestPage).toHaveURL(/\/$/);
   expect(sessions).toBe(1);
   const remaining = await guestPage.evaluate(async id => (await fetch(`/api/calendars/${id}/guest-status`, { cache: "no-store" })).json(), publicId);
   expect(remaining.data.remaining).toBe(1);

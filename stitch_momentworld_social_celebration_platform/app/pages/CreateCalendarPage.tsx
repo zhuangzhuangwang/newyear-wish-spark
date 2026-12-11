@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Link } from "react-router";
 import { CalendarLivePreview } from "../components/calendar/CalendarLivePreview";
 import { AppShell } from "../components/common/AppShell";
 import { Button } from "../components/common/Button";
@@ -125,7 +124,7 @@ function validateDraft(draft: CalendarDraft): FieldErrors {
 export function CreateCalendarPage() {
   const initialZone = useMemo(browserTimeZone, []);
   const [automaticDate, setAutomaticDate] = useState(true);
-  const [draft, setDraft] = useState<CalendarDraft>(() => ({ ownerName: "", title: "", themeId: "ny", startDate: todayInTimeZone(initialZone), timezone: initialZone }));
+  const [draft, setDraft] = useState<CalendarDraft>(() => ({ ownerName: "", title: "", themeId: "midnight-gold-fireworks", startDate: todayInTimeZone(initialZone), timezone: initialZone }));
   const earliestDate = useMemo(() => isValidIanaTimeZone(draft.timezone) ? todayInTimeZone(draft.timezone) : "", [draft.timezone]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FormField, boolean>>>({});
@@ -136,11 +135,12 @@ export function CreateCalendarPage() {
   const [createdCalendar, setCreatedCalendar] = useState<{ response: CreatedCalendarResponse; themeId: CalendarThemeId; startDate: string; timezone: string } | null>(null);
   const submitLock = useRef(false);
   const fieldRefs = useRef<Partial<Record<FormField, HTMLInputElement | null>>>({});
+  const turnstileEnabled = import.meta.env.VITE_TURNSTILE_ENABLED !== "false";
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-  const turnstileRequired = import.meta.env.PROD && import.meta.env.VITE_APP_ENV !== "development";
+  const turnstileRequired = turnstileEnabled && import.meta.env.PROD && import.meta.env.VITE_APP_ENV !== "development";
   const turnstileUnavailable = turnstileRequired && !turnstileSiteKey;
   const localTurnstileTest = import.meta.env.DEV || import.meta.env.VITE_APP_ENV === "development";
-  const creationUnavailable = !localTurnstileTest && !turnstileSiteKey;
+  const creationUnavailable = turnstileEnabled && !localTurnstileTest && !turnstileSiteKey;
   const busy = status === "validating" || status === "creating";
 
   const updateDraft = useCallback(<K extends keyof CalendarDraft>(field: K, value: CalendarDraft[K]) => {
@@ -227,29 +227,40 @@ export function CreateCalendarPage() {
 
   if (createdCalendar) return <CalendarCreatedSuccess created={createdCalendar.response} themeId={createdCalendar.themeId} startDate={createdCalendar.startDate} timezone={createdCalendar.timezone} />;
 
-  return <AppShell compact><main className="create-experience">
-    <Link className="back-link" to="/">← Back to MomentWorld</Link>
+  const selectedTheme = CALENDAR_THEMES.find(theme => theme.id === draft.themeId) ?? CALENDAR_THEMES[0];
+  const createStyle = {
+    "--create-scene": selectedTheme.pageBackground ? `url("${selectedTheme.pageBackground}")` : "none",
+    "--create-theme-bg": selectedTheme.background,
+  } as CSSProperties;
+  const decorationAnchors = [[5, 14], [94, 13], [3, 48], [96, 47], [8, 82], [90, 84], [43, 9], [62, 91]] as const;
+
+  return <AppShell compact hideFooter><main className="create-experience" data-theme={draft.themeId} style={createStyle}>
+    <div className="create-experience__decorations" aria-hidden="true">{selectedTheme.ornaments?.map((ornament, index) => {
+      const [x, y] = decorationAnchors[index % decorationAnchors.length]!;
+      const size = 22 + (index % 3) * 10;
+      return <img key={ornament} src={ornament} alt="" loading="lazy" style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, opacity: index % 2 ? 0.14 : 0.2 } as CSSProperties} />;
+    })}</div>
     <div className="create-experience__heading">
       <p className="mw-eyebrow">MAKE A LITTLE ROOM FOR MAGIC</p>
       <h1>Create your calendar</h1>
-      <p>Choose a celebration and the first day a door can open. Your twelve-day calendar is ready to share when you are.</p>
+      <p>Choose a theme, set the first reveal day, and make a little room for magic.</p>
     </div>
     <div className="create-experience__layout">
       <section className="create-form-panel" aria-labelledby="create-form-title">
         <div className="create-form-panel__intro"><span className="create-form-panel__step">01</span><div><h2 id="create-form-title">Set the scene</h2><p>A few details make this celebration yours.</p></div></div>
         <form className="mw-form create-form" onSubmit={event => { void submit(event); }} noValidate aria-busy={busy} data-create-state={status}>
           <div className="create-field">
-            <label htmlFor="owner-name">Your Name</label>
-            <input id="owner-name" ref={node => { fieldRefs.current.ownerName = node; }} name="ownerName" value={draft.ownerName} maxLength={40} autoComplete="name" placeholder="What should we call you?" aria-invalid={!!errors.ownerName} aria-describedby={errors.ownerName ? "owner-name-error owner-name-count" : "owner-name-count"} onChange={event => updateDraft("ownerName", event.currentTarget.value)} onBlur={() => onFieldBlur("ownerName")} />
-            <div className="create-field__meta"><span id="owner-name-count">A name your friends will recognize</span><span>{draft.ownerName.length}/40</span></div>
-            {errors.ownerName && <p className="mw-error" id="owner-name-error" role="alert">{errors.ownerName}</p>}
-          </div>
-
-          <div className="create-field">
             <label htmlFor="calendar-name">Calendar Name</label>
             <input id="calendar-name" ref={node => { fieldRefs.current.title = node; }} name="title" value={draft.title} maxLength={80} placeholder="A year of little surprises" aria-invalid={!!errors.title} aria-describedby={errors.title ? "calendar-name-error calendar-name-count" : "calendar-name-count"} onChange={event => updateDraft("title", event.currentTarget.value)} onBlur={() => onFieldBlur("title")} />
             <div className="create-field__meta"><span id="calendar-name-count">Give your calendar a name to remember</span><span>{draft.title.length}/80</span></div>
             {errors.title && <p className="mw-error" id="calendar-name-error" role="alert">{errors.title}</p>}
+          </div>
+
+          <div className="create-field">
+            <label htmlFor="owner-name">Your Name</label>
+            <input id="owner-name" ref={node => { fieldRefs.current.ownerName = node; }} name="ownerName" value={draft.ownerName} maxLength={40} autoComplete="name" placeholder="What should we call you?" aria-invalid={!!errors.ownerName} aria-describedby={errors.ownerName ? "owner-name-error owner-name-count" : "owner-name-count"} onChange={event => updateDraft("ownerName", event.currentTarget.value)} onBlur={() => onFieldBlur("ownerName")} />
+            <div className="create-field__meta"><span id="owner-name-count">A name your friends will recognize</span><span>{draft.ownerName.length}/40</span></div>
+            {errors.ownerName && <p className="mw-error" id="owner-name-error" role="alert">{errors.ownerName}</p>}
           </div>
 
           <fieldset className="theme-picker" aria-describedby={errors.themeId ? "theme-error" : "theme-hint"}>
@@ -258,7 +269,7 @@ export function CreateCalendarPage() {
             <div className="theme-picker__options" role="radiogroup" aria-label="Celebration theme">
               {CALENDAR_THEMES.map(theme => <label className={`theme-option${draft.themeId === theme.id ? " theme-option--selected" : ""}`} key={theme.id} htmlFor={`theme-${theme.id}`}>
                 <input id={`theme-${theme.id}`} type="radio" name="themeId" value={theme.id} checked={draft.themeId === theme.id} aria-checked={draft.themeId === theme.id} onChange={() => updateDraft("themeId", theme.id)} onBlur={() => onFieldBlur("themeId")} />
-                <span className={`theme-option__thumbnail theme-option__thumbnail--${theme.id}`} style={{ "--theme-thumb-door": theme.doorColor, "--theme-thumb-accent": theme.accentColor } as CSSProperties} aria-hidden="true"><span className="theme-option__mini-door"><span>{theme.decorativeStyle === "hearts" ? "♥" : theme.decorativeStyle === "evergreen" ? "❧" : theme.decorativeStyle === "confetti" ? "✦" : "✧"}</span></span></span>
+                <span className={`theme-option__thumbnail theme-option__thumbnail--${theme.id}`} style={{ "--theme-thumb-door": theme.doorColor, "--theme-thumb-accent": theme.accentColor } as CSSProperties} aria-hidden="true"><img src={theme.sceneImages?.[0] ?? theme.doorImage} alt="" loading="lazy" /></span>
                 <span className="theme-option__copy"><strong>{theme.name}</strong><span>{theme.description}</span></span>
                 <span className="theme-option__check" aria-hidden="true">✓</span>
               </label>)}
@@ -282,10 +293,10 @@ export function CreateCalendarPage() {
             </div>
           </div>
 
-          <div className="create-form__security"><span className="create-form__security-mark" aria-hidden="true">✦</span>{turnstileSiteKey ? <Turnstile onToken={onTurnstileToken} onError={onTurnstileError} resetKey={turnstileResetKey} /> : localTurnstileTest ? <p className="turnstile-note" role="note">Local development uses the Worker’s local Turnstile test path.</p> : null}</div>
+          <div className="create-form__security"><span className="create-form__security-mark" aria-hidden="true">✦</span>{turnstileEnabled && turnstileSiteKey ? <Turnstile onToken={onTurnstileToken} onError={onTurnstileError} resetKey={turnstileResetKey} /> : localTurnstileTest && turnstileEnabled ? <p className="turnstile-note" role="note">Local development uses the Worker’s local Turnstile test path.</p> : null}</div>
           {creationUnavailable && <p className="mw-error" role="alert">Calendar creation is temporarily unavailable. Please try again later.</p>}
           {formMessage && <p className="mw-error create-form__message" role="alert">{formMessage}</p>}
-          <Button type="submit" disabled={busy || turnstileUnavailable || creationUnavailable || (!!turnstileSiteKey && !token)}>{status === "validating" ? "Checking your details…" : status === "creating" ? "Creating your calendar…" : status === "error" ? "Try again" : "Create My Calendar"}<span aria-hidden="true">→</span></Button>
+          <Button type="submit" disabled={busy || turnstileUnavailable || creationUnavailable || (turnstileEnabled && !!turnstileSiteKey && !token)}>{status === "validating" ? "Checking your details…" : status === "creating" ? "Creating your calendar…" : status === "error" ? "Try again" : "Create My Calendar"}<span aria-hidden="true">→</span></Button>
           <p className="create-form__privacy"><span aria-hidden="true">♧</span> Your calendar is yours to manage. Owner access stays private to this browser.</p>
         </form>
       </section>

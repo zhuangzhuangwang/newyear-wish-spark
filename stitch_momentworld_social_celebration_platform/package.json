@@ -21,7 +21,7 @@
     "db:staging": "wrangler d1 migrations apply momentworld --env staging --remote",
     "db:production": "wrangler d1 migrations apply momentworld --env production --remote",
     "deploy:staging": "npm run build && wrangler deploy --env staging",
-    "deploy:production": "npm run build && wrangler deploy --env production"
+    "deploy:production": "VITE_TURNSTILE_ENABLED=false npm run build && wrangler deploy --env production"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
