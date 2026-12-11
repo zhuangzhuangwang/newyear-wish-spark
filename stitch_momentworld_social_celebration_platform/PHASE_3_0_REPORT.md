@@ -46,7 +46,7 @@ Executed locally against Wrangler and local D1:
 | `npm run test:integration` | Passed, including growth authorization, event validation/deduplication, referral attribution, analytics privacy, and dynamic OG metadata |
 | `npm run test:e2e` | 38 passed, including the complete create → invite → visit → wish → reveal → referral → owner analytics flow |
 
-The Phase 2.5 branch's GitHub Actions run `48734746007` completed successfully before Phase 3. A new Phase 3 CI run is expected after pushing this branch; it does not deploy production.
+The Phase 2.5 branch's GitHub Actions run `48734746007` completed successfully. Phase 3 GitHub Actions run [`48740926729`](https://github.com/zhuangzhuangwang/newyear-wish-spark/actions/runs/48740926729) completed successfully, including Playwright and browser report upload. CI uses local D1 and does not deploy production.
 
 ## Limitations and follow-up
 
