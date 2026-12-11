@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createEmailUrl, createWhatsAppUrl, INVITE_TEXT, INVITE_TITLE, isShareCancellation } from "../app/lib/share";
 
 describe("calendar invitation sharing", () => {
-  const shareUrl = "https://momentworld.example/party/abc123?source=friend invite";
+  const shareUrl = "https://newyear.wishspark.party/party/abc123?source=friend invite";
 
   it("encodes the actual invitation URL for WhatsApp", () => {
     const url = new URL(createWhatsAppUrl(shareUrl));

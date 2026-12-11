@@ -1,5 +1,5 @@
 ---
-name: MomentWorld
+name: WishSpark
 description: A midnight celebration world where wishes arrive as small, luminous rituals.
 colors:
   midnight: "#10152f"
@@ -72,13 +72,13 @@ components:
     height: "48px"
 ---
 
-# Design System: MomentWorld
+# Design System: WishSpark
 
 ## Overview
 
 **Creative North Star: "Magical Midnight"**
 
-MomentWorld treats a celebration calendar as a quiet night ritual. Midnight blue and deep purple create the dark sky; a burgundy door, champagne-gold hardware, and warm light make each reveal feel discovered rather than announced. Playfair Display gives wishes a keepsake quality, while Inter keeps controls and supporting details clear.
+WishSpark treats a celebration calendar as a quiet night ritual. Midnight blue and deep purple create the dark sky; a burgundy door, champagne-gold hardware, and warm light make each reveal feel discovered rather than announced. Playfair Display gives wishes a keepsake quality, while Inter keeps controls and supporting details clear.
 
 The visual world stays consistent from the twelve-door calendar into the owner’s wish reveal. The modal frames one door and its separate envelope above an ivory note. The reveal sequence makes the wish legible in a human order: door, glow, envelope and broken seal, unfolding note, sender, then message. On reduced-motion systems, the completed wish is shown directly.
 

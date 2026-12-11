@@ -1,11 +1,11 @@
 ---
-name: "MomentWorld — Magical Midnight"
-description: "Magical Midnight design system for MomentWorld's 12-door interactive countdown calendar across New Year, Valentine's Day, and Graduation themes."
+name: "WishSpark — Magical Midnight"
+description: "Magical Midnight design system for WishSpark's 12-door New Year wishes calendar and its celebration themes."
 ---
 
 ## Overview
 
-MomentWorld is an interactive digital celebration experience where friends gather around a shared 12-door countdown calendar to hide secret wishes and open surprises together. The **Magical Midnight** aesthetic pairs deep cosmic navy and purple atmospheres with warm champagne-gold light trails, rich burgundy wooden advent doors, antique golden hardware, and floating warm ivory parchment envelopes sealed with embossed golden wax.
+WishSpark is an interactive digital celebration experience where friends gather around a shared 12-door New Year wishes calendar to hide secret wishes and open surprises together. The **Magical Midnight** aesthetic pairs deep cosmic navy and purple atmospheres with warm champagne-gold light trails, rich burgundy wooden advent doors, antique golden hardware, and floating warm ivory parchment envelopes sealed with embossed golden wax.
 
 The interface is calm, tactile, and emotionally resonant. Rather than flat cards or excessive holiday clutter, every screen centers on independent wooden door components, layered golden hardware, reusable parchment envelopes, and smooth 1.8-second CSS 3D reveal animations.
 

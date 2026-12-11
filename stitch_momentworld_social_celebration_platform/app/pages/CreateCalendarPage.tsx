@@ -242,8 +242,8 @@ export function CreateCalendarPage() {
     })}</div>
     <div className="create-experience__heading">
       <p className="mw-eyebrow">MAKE A LITTLE ROOM FOR MAGIC</p>
-      <h1>Create your calendar</h1>
-      <p>Choose a theme, set the first reveal day, and make a little room for magic.</p>
+      <h1>Create a Free New Year Wishes Calendar with Friends</h1>
+      <p>WishSpark is a free 12-door New Year calendar. Invite friends to leave secret wishes, then reveal a new surprise each day—no app or sign-up required.</p>
     </div>
     <div className="create-experience__layout">
       <section className="create-form-panel" aria-labelledby="create-form-title">

@@ -1,6 +1,12 @@
-# MomentWorld
+# WishSpark
 
-React + Vite + TypeScript client with a Cloudflare Worker API, D1 (SQLite) persistence, Drizzle schema, R2 binding, and optional Turnstile verification.
+A Free New Year Wishes Calendar for Friends. **Make Every Celebration a Little More Magical.**
+
+React + Vite + TypeScript client with a Cloudflare Worker API, D1 (SQLite) persistence, and Drizzle schema. Turnstile support exists in the code; R2 media upload is not implemented or bound in Production.
+
+The public site is `https://newyear.wishspark.party/`. The homepage is the calendar creation experience: people create a 12-door calendar, invite friends to leave secret wishes, and reveal one surprise each day. Creating and joining do not require an account.
+
+Public homepage metadata and its crawlable fallback content live in `index.html`; `public/robots.txt` and `public/sitemap.xml` are served as static assets. Worker response headers mark `/create`, `/owner/*`, `/party/*`, and `/api/*` as noindex. Do not put personal calendars or wishes in the sitemap or structured data.
 
 ## Environments
 
@@ -18,11 +24,11 @@ Never reuse the staging database in production. `wrangler.toml` deliberately has
 4. Run `npm run dev` for Vite UI, or `npm run build && npm run cf:dev` to exercise the Worker and static assets together.
 5. Run `npm test`, then `npm run test:integration` for the local D1 Worker API flow.
 
-Local Turnstile verification is bypassed only when `APP_ENV=development` and no secret is configured. Set `VITE_TURNSTILE_SITE_KEY` in `.env.local` to exercise the browser widget; set `TURNSTILE_SECRET` in `.dev.vars` to verify tokens against Siteverify. Production builds disable creation if the site key is missing; the Worker fails closed if its secret or a valid token is missing.
+Local Turnstile verification is bypassed only when `APP_ENV=development` and no secret is configured. Set `VITE_TURNSTILE_SITE_KEY` in `.env.local` to exercise the browser widget; set `TURNSTILE_SECRET` in `.dev.vars` to verify tokens against Siteverify. Production is currently configured with the operator-requested temporary `TURNSTILE_ENABLED=false` bypass; bot verification is not active until that setting is restored. When enabled, production creation must fail closed if its site key, Worker secret, or a valid token is missing.
 
 ## Cloudflare setup and deployment
 
-Create separate D1 databases and R2 buckets for staging and production. Copy each D1 id into the matching `[[d1_databases]]` binding/environment in `wrangler.toml` and configure the real domains. Set `SESSION_SECRET` and `TURNSTILE_SECRET` separately with `wrangler secret put` for each environment. Inject `VITE_TURNSTILE_SITE_KEY` into each Vite build; it is public, while the verification secret remains a Worker secret. Both are required for production verification.
+Create separate D1 databases for staging and production. Copy each D1 id into the matching `[[d1_databases]]` binding/environment in `wrangler.toml` and configure the real domains. Set `SESSION_SECRET` and, when Turnstile is enabled, `TURNSTILE_SECRET` separately with `wrangler secret put` for each environment. Inject `VITE_TURNSTILE_SITE_KEY` into each Vite build; it is public, while the verification secret remains a Worker secret. R2 should be configured only with a separately reviewed media-upload feature.
 
 Apply migrations: `npm run db:staging` and `npm run db:production`. Deploy with `npm run deploy:staging`; after smoke review, deploy with `npm run deploy:production`.
 
@@ -41,4 +47,4 @@ Guest cookies identify a browser session, not a verified person. A visitor can e
 
 Migration `0002_guest_expiry_and_rate_limit.sql` adds 90-day guest expiry and a per-IP/calendar creation throttle. Integration tests use Wrangler local D1 and do not target remote environments.
 
-R2 is bound for future first-party media. This initial delivery does not upload or fabricate theme assets. Payment, owner credential recovery, deletion/moderation, analytics, and R2 media upload remain unimplemented.
+This delivery does not upload or fabricate theme assets. Payment, owner credential recovery, deletion/moderation, analytics, and R2 media upload remain unimplemented.

@@ -1,6 +1,6 @@
 ---
 name: internationalization
-description: Prepare MomentWorld UI, dates, calendars, and content for localization while preserving timezone-correct reveal behavior.
+description: Prepare WishSpark UI, dates, calendars, and content for localization while preserving timezone-correct reveal behavior.
 ---
 # Internationalization
 ## 适用场景

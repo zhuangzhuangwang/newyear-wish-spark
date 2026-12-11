@@ -4,6 +4,6 @@ import { App } from "./App";
 import "./style.css";
 
 const root = document.getElementById("root");
-if (!root) throw new Error("MomentWorld root element is missing.");
+if (!root) throw new Error("WishSpark root element is missing.");
 
 createRoot(root).render(<StrictMode><App /></StrictMode>);

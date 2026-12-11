@@ -1,6 +1,6 @@
 ---
 name: cloudflare-deployment
-description: Configure, migrate, validate, and deploy MomentWorld Worker, D1, R2, and Turnstile across isolated environments.
+description: Configure, migrate, validate, and deploy WishSpark Worker, D1, R2, and Turnstile across isolated environments.
 ---
 # Cloudflare Deployment
 ## 适用场景

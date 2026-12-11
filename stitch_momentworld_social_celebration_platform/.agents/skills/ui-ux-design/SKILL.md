@@ -1,6 +1,6 @@
 ---
 name: ui-ux-design
-description: Design or review MomentWorld screens, flows, components, and visual states using Magical Midnight and the Stitch references.
+description: Design or review WishSpark screens, flows, components, and visual states using the established visual system and Stitch references.
 ---
 # UI/UX Design
 ## 适用场景

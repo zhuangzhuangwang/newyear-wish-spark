@@ -1,6 +1,6 @@
 ---
 name: qa-testing
-description: Verify MomentWorld feature behavior, privacy, concurrency, responsive flows, migrations, and deployment readiness.
+description: Verify WishSpark feature behavior, privacy, concurrency, responsive flows, migrations, and deployment readiness.
 ---
 # QA Testing
 ## 适用场景

@@ -9,7 +9,7 @@ const api = (page: Page, path: string, init?: RequestInit) => page.evaluate(asyn
 
 async function createCalendar(page: Page, title = "Phase 2.2 Friend Calendar") {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Create your calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create a Free New Year Wishes Calendar with Friends" })).toBeVisible();
   const originalTitle = await page.title();
   await page.getByLabel("Your Name").fill("Phase 2.2 Owner");
   await page.getByLabel("Calendar Name").fill(title);
@@ -432,10 +432,10 @@ test("owner title, share copy, keyboard reveal confirmation, and reduced motion 
   await page.getByRole("dialog", { name: "A wish for door 1" }).getByRole("button", { name: "Close dialog" }).click();
 
   await page.getByText("Edit calendar name", { exact: true }).click();
-  await page.getByRole("textbox", { name: "Calendar title" }).fill("A MomentWorld Calendar Updated");
+  await page.getByRole("textbox", { name: "Calendar title" }).fill("A WishSpark Calendar Updated");
   await page.getByRole("button", { name: "Save name" }).click();
-  await expect(page.getByRole("heading", { name: "A MomentWorld Calendar Updated" })).toBeVisible();
-  expect((await api(page, `/api/calendars/${publicId}/owner`)).body.data.calendar.title).toBe("A MomentWorld Calendar Updated");
+  await expect(page.getByRole("heading", { name: "A WishSpark Calendar Updated" })).toBeVisible();
+  expect((await api(page, `/api/calendars/${publicId}/owner`)).body.data.calendar.title).toBe("A WishSpark Calendar Updated");
 
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://127.0.0.1:8787" });
   await page.getByRole("button", { name: /Share calendar/ }).first().click();

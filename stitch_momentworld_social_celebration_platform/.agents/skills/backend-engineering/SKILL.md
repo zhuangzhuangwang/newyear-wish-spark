@@ -1,6 +1,6 @@
 ---
 name: backend-engineering
-description: Build and change MomentWorld Cloudflare Worker APIs, D1 data access, Drizzle schema, and migrations.
+description: Build and change WishSpark Cloudflare Worker APIs, D1 data access, Drizzle schema, and migrations.
 ---
 # Backend Engineering
 ## 适用场景

@@ -1,6 +1,6 @@
 ---
 name: seo-optimization
-description: Improve crawlability and organic search quality for MomentWorld public marketing, feature, and tutorial pages.
+description: Improve crawlability and organic search quality for WishSpark public marketing, feature, and tutorial pages.
 ---
 # SEO Optimization
 ## 适用场景

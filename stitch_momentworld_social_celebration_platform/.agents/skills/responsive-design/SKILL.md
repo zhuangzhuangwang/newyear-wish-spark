@@ -1,6 +1,6 @@
 ---
 name: responsive-design
-description: Implement and verify responsive MomentWorld layouts for narrow phones through desktop without splitting business behavior.
+description: Implement and verify responsive WishSpark layouts for narrow phones through desktop without splitting business behavior.
 ---
 # Responsive Design
 ## 适用场景

@@ -1,6 +1,6 @@
 ---
 name: product-growth
-description: Improve MomentWorld's creation, invitation, participation, reveal, sharing, and return loop with honest product experiments.
+description: Improve WishSpark's creation, invitation, participation, reveal, sharing, and return loop with honest product experiments.
 ---
 # Product Growth
 ## 适用场景

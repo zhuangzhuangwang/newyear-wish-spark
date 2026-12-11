@@ -81,7 +81,7 @@ export function Modal({ title, onClose, children, labelledBy }: PropsWithChildre
   }, []);
   return <div className="mw-modal-scrim" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="mw-modal" role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1} ref={dialog}>
-      <header className="mw-modal__header"><div><p className="mw-eyebrow">MOMENTWORLD</p><h2 id={headingId}>{title}</h2></div><Button variant="quiet" className="mw-icon-button" onClick={onClose} aria-label="Close dialog">×</Button></header>
+      <header className="mw-modal__header"><div><p className="mw-eyebrow">WISHSPARK</p><h2 id={headingId}>{title}</h2></div><Button variant="quiet" className="mw-icon-button" onClick={onClose} aria-label="Close dialog">×</Button></header>
       {children}
     </div>
   </div>;

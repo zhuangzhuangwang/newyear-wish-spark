@@ -14,7 +14,7 @@ interface Env {
 const SUPPORTED_THEME_IDS = ["house", "graduation", "midnight-gold-fireworks", "snow-crystal-wishes", "red-envelope-festival", "wish-lantern-garden", "golden-celebration", "cozy-cabin-winter"] as const;
 
 type ApiErrorCode = "invalid_input" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
-const json = (data: unknown, status = 200, headers: HeadersInit = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, private", ...headers } });
+const json = (data: unknown, status = 200, headers: HeadersInit = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, private", "x-robots-tag": "noindex, nofollow, noarchive", ...headers } });
 const ok = (data: unknown, status = 200, headers: HeadersInit = {}) => json({ data }, status, headers);
 const fail = (code: ApiErrorCode, status: number, message: string = code) => json({ error: { code, message } }, status);
 const uuid = () => crypto.randomUUID();
@@ -85,7 +85,16 @@ async function ownerCalendar(env: Env, publicId: string) {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (!url.pathname.startsWith("/api/")) {
+      const response = await env.ASSETS.fetch(req);
+      const path = url.pathname;
+      const isPrivatePage = path === "/create" || path.startsWith("/create/") || path.startsWith("/owner/") || path.startsWith("/party/");
+      if (!isPrivatePage) return response;
+      const headers = new Headers(response.headers);
+      headers.set("x-robots-tag", "noindex, nofollow, noarchive");
+      headers.set("cache-control", "private, no-store");
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
     try {
       if (req.method !== "GET" && !originAllowed(req)) return fail("origin_mismatch", 403);
       if (req.method === "POST" && url.pathname === "/api/calendars") {

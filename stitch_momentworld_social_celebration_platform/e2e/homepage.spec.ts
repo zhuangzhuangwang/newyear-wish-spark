@@ -14,7 +14,7 @@ test("the calendar creation experience is the homepage across supported viewport
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Create your calendar" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Create a Free New Year Wishes Calendar with Friends" })).toBeVisible();
     await expect(page.getByRole("radiogroup", { name: "Celebration theme" }).getByRole("radio")).toHaveCount(8);
     await expect(page.locator(".calendar-live-preview__door")).toHaveCount(12);
     const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
@@ -24,6 +24,34 @@ test("the calendar creation experience is the homepage across supported viewport
   }
   await page.goto("/create");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Create your calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Create a Free New Year Wishes Calendar with Friends" })).toBeVisible();
   expect(consoleErrors).toEqual([]);
+});
+
+test("the Worker serves crawlable homepage HTML and noindex headers for private routes", async ({ request }) => {
+  const home = await request.get("/");
+  const html = await home.text();
+  expect(home.status()).toBe(200);
+  expect(html).toContain("<h1>Create a Free New Year Wishes Calendar with Friends</h1>");
+  expect(html).toContain('rel="canonical" href="https://newyear.wishspark.party/"');
+  expect(html).toContain('property="og:title"');
+  expect(html).toContain('name="twitter:card"');
+  expect(html).toContain('application/ld+json');
+
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(robots.headers()["content-type"]).toContain("text/plain");
+  expect(await robots.text()).toContain("User-agent: OAI-SearchBot");
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()["content-type"]).toContain("application/xml");
+  expect(await sitemap.text()).toContain("https://newyear.wishspark.party/");
+
+  for (const route of ["/create", "/owner/private-calendar", "/party/private-calendar"]) {
+    const response = await request.get(route);
+    expect(response.headers()["x-robots-tag"], route).toBe("noindex, nofollow, noarchive");
+    expect(response.headers()["cache-control"], route).toBe("private, no-store");
+  }
+  const api = await request.get("/api/not-a-route");
+  expect(api.headers()["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
 });

@@ -5,7 +5,7 @@ const artifactDir = "e2e/artifacts/phase-2-4-3";
 
 async function createAndFinish(page: Page, title = "Winter's First Light") {
   await page.goto("/");
-  await page.getByLabel("Your Name").fill("MomentWorld Host");
+  await page.getByLabel("Your Name").fill("WishSpark Host");
   await page.getByLabel("Calendar Name").fill(title);
   await page.getByRole("radio", { name: /Wish Lantern Garden/i }).check();
   await page.getByLabel("First Reveal Date").fill("2026-12-31");
@@ -75,14 +75,14 @@ test("WhatsApp and email share links encode the invitation URL; native share han
   const whatsapp = new URL(await page.getByRole("link", { name: "WhatsApp" }).getAttribute("href")!);
   expect(whatsapp.origin).toBe("https://wa.me");
   expect(whatsapp.searchParams.get("text")).toContain(shareUrl);
-  expect(whatsapp.searchParams.get("text")).toContain("secret wish");
+  expect(whatsapp.searchParams.get("text")).toContain("secret message");
   const email = await page.getByRole("link", { name: "Email" }).getAttribute("href");
   expect(email).toContain("mailto:");
   const parsedEmail = new URL(email!);
-  expect(parsedEmail.searchParams.get("subject")).toContain("MomentWorld calendar");
+  expect(parsedEmail.searchParams.get("subject")).toContain("WishSpark New Year calendar");
   expect(parsedEmail.searchParams.get("body")).toContain(shareUrl);
   await page.getByRole("button", { name: "↗ Share" }).click();
-  await expect.poll(() => page.evaluate(() => (window as Window & { __sharePayload?: ShareData }).__sharePayload)).toMatchObject({ url: shareUrl, title: "You're invited to my MomentWorld calendar!" });
+  await expect.poll(() => page.evaluate(() => (window as Window & { __sharePayload?: ShareData }).__sharePayload)).toMatchObject({ url: shareUrl, title: "You're invited to a WishSpark New Year calendar!" });
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveCount(0);
 });

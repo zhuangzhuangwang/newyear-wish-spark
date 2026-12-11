@@ -3,7 +3,7 @@ import { useEffect } from "react";
 export function usePrivatePage(title: string) {
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${title} · MomentWorld`;
+    document.title = `${title} · WishSpark`;
     const existingRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     const previousRobotsContent = existingRobots?.content;
     const robots = existingRobots ?? document.createElement("meta");

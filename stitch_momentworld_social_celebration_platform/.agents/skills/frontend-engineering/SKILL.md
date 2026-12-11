@@ -1,6 +1,6 @@
 ---
 name: frontend-engineering
-description: Implement MomentWorld client features in the existing React, React Router, Vite, and TypeScript application.
+description: Implement WishSpark client features in the existing React, React Router, Vite, and TypeScript application.
 ---
 # Frontend Engineering
 ## 适用场景

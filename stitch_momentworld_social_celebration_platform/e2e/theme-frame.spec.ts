@@ -138,7 +138,7 @@ test("all eight theme frames fit their live 12-door calendar at desktop and mobi
   await mkdir(artifactDir, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Create your calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Create a Free New Year Wishes Calendar with Friends" })).toBeVisible();
 
   const contentAreas = new Set<string>();
   for (const theme of themes) {

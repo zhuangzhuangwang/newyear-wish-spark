@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 
 async function openCreate(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Create your calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Create a Free New Year Wishes Calendar with Friends" })).toBeVisible();
 }
 
 async function fillValidDetails(page: Page, title = "A Midnight of Wishes") {

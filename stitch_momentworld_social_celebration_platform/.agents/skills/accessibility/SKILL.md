@@ -1,6 +1,6 @@
 ---
 name: accessibility
-description: Make MomentWorld's door calendar, forms, modals, sharing, and reveal sequence usable with assistive technology.
+description: Make WishSpark's door calendar, forms, modals, sharing, and reveal sequence usable with assistive technology.
 ---
 # Accessibility
 ## 适用场景

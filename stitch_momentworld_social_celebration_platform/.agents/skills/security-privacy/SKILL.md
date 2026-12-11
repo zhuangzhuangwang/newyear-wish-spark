@@ -1,6 +1,6 @@
 ---
 name: security-privacy
-description: Threat-model MomentWorld identity, owner controls, guest submissions, secret wishes, and Cloudflare data exposure.
+description: Threat-model WishSpark identity, owner controls, guest submissions, secret wishes, and Cloudflare data exposure.
 ---
 # Security & Privacy
 ## 适用场景

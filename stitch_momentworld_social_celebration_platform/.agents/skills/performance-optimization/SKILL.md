@@ -1,6 +1,6 @@
 ---
 name: performance-optimization
-description: Optimize MomentWorld's mobile experience, Core Web Vitals, assets, animations, and safe Cloudflare caching.
+description: Optimize WishSpark's mobile experience, Core Web Vitals, assets, animations, and safe Cloudflare caching.
 ---
 # Performance Optimization
 ## 适用场景
