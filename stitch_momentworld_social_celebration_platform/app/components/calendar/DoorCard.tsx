@@ -16,9 +16,10 @@ export interface DoorCardProps {
   canSelect?: boolean;
   mode?: "owner" | "friend";
   themeId?: CalendarThemeId;
+  today?: string;
 }
 
-export function DoorCard({ doorNumber, revealDate, contentStatus, revealStatus, canReveal, sender, onSelect, onReveal, canSelect = true, mode = "owner", themeId = "midnight-gold-fireworks" }: DoorCardProps) {
+export function DoorCard({ doorNumber, revealDate, contentStatus, revealStatus, canReveal, sender, onSelect, onReveal, canSelect = true, mode = "owner", themeId = "midnight-gold-fireworks", today }: DoorCardProps) {
   const theme = getCalendarTheme(themeId);
   const state = resolveDoorState(contentStatus, revealStatus, canReveal);
   const isActionable = state === "ready" ? !!onReveal : state === "revealed" ? !!onSelect : state === "empty" && mode === "friend" && canSelect ? !!onSelect : false;
@@ -35,10 +36,10 @@ export function DoorCard({ doorNumber, revealDate, contentStatus, revealStatus, 
       {theme.doorStates?.hover && <img className="door-card__hover-image" src={theme.doorStates.hover} alt="" aria-hidden="true" />}
       <DoorState state={state} />
     </button>
-    <div className="door-card__footer"><DoorStateDetail state={state} sender={sender} mode={mode} />{isActionable && <Button variant="outline" className="door-card__footer-action" type="button" onClick={activate}>{action}</Button>}</div>
+    <div className="door-card__footer"><DoorStateDetail state={state} sender={sender} mode={mode} revealDate={revealDate} today={today} />{isActionable && <Button variant="outline" className="door-card__footer-action" type="button" onClick={activate}>{action}</Button>}</div>
   </article>;
 }
 
 export function DoorCardFromRecord({ door, today, onSelect, onReveal, canSelect, mode, themeId }: { door: CalendarDoor; today: string; onSelect?: (door: CalendarDoor) => void; onReveal?: (door: CalendarDoor) => void; canSelect?: boolean; mode?: "owner" | "friend"; themeId?: CalendarThemeId }) {
-  return <DoorCard doorNumber={door.day_number} revealDate={door.reveal_date} contentStatus={door.contentStatus} revealStatus={door.revealStatus} canReveal={door.contentStatus === "filled" && door.reveal_date <= today} sender={door.sender ?? null} canSelect={canSelect} mode={mode} themeId={themeId} onSelect={onSelect ? () => onSelect(door) : undefined} onReveal={onReveal ? () => onReveal(door) : undefined} />;
+  return <DoorCard doorNumber={door.day_number} revealDate={door.reveal_date} contentStatus={door.contentStatus} revealStatus={door.revealStatus} canReveal={door.contentStatus === "filled" && door.reveal_date <= today} sender={door.sender ?? null} canSelect={canSelect} mode={mode} themeId={themeId} today={today} onSelect={onSelect ? () => onSelect(door) : undefined} onReveal={onReveal ? () => onReveal(door) : undefined} />;
 }
