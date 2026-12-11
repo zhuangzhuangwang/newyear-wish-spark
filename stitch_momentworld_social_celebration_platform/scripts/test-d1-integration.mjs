@@ -36,6 +36,16 @@ async function sendWish(calendarId, sessionCookie, doorId, message, anonymous = 
 }
 async function main() {
   await waitForWorker();
+  const health = await call("/api/health");
+  assert.equal(health.status, 200);
+  assert.deepEqual((await health.json()).data, { status: "ok" });
+  assert.ok(health.headers.get("x-request-id"));
+  assert.equal(health.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(health.headers.get("x-frame-options"), "DENY");
+  const oversized = await call("/api/calendars", { method: "POST", body: JSON.stringify({ ownerName: "x".repeat(17000) }) });
+  assert.equal(oversized.status, 413);
+  assert.equal((await oversized.json()).error.code, "payload_too_large");
+  assert.ok(oversized.headers.get("x-request-id"));
   const invalid = await call("/api/calendars", { method: "POST", body: JSON.stringify({ ownerName: "", title: "", themeId: "bad", timezone: "Mars/Nope", startDate: "2026-02-30" }) });
   assert.equal(invalid.status, 400);
   for (const themeId of ["house", "graduation", "midnight-gold-fireworks", "snow-crystal-wishes", "red-envelope-festival", "wish-lantern-garden", "golden-celebration", "cozy-cabin-winter"]) {

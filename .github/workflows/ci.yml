@@ -2,9 +2,10 @@ name: MomentWorld CI
 
 on:
   push:
-    branches: [main, 'phase-*']
+    branches: [main, 'phase-*', 'codex/**']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read

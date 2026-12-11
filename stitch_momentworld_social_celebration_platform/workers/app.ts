@@ -13,7 +13,8 @@ interface Env {
 
 const SUPPORTED_THEME_IDS = ["house", "graduation", "midnight-gold-fireworks", "snow-crystal-wishes", "red-envelope-festival", "wish-lantern-garden", "golden-celebration", "cozy-cabin-winter"] as const;
 
-type ApiErrorCode = "invalid_input" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
+type ApiErrorCode = "invalid_input" | "payload_too_large" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, private", "x-robots-tag": "noindex, nofollow, noarchive", ...headers } });
 const ok = (data: unknown, status = 200, headers: HeadersInit = {}) => json({ data }, status, headers);
 const fail = (code: ApiErrorCode, status: number, message: string = code) => json({ error: { code, message } }, status);
@@ -70,7 +71,29 @@ async function verifyTurnstile(env: Env, token: unknown, req: Request): Promise<
     return result.success === true && result.hostname === new URL(req.url).hostname;
   } catch { return false; }
 }
-function jsonBody<T>(req: Request): Promise<T> { return req.json<T>(); }
+class PayloadTooLargeError extends Error {}
+async function jsonBody<T>(req: Request): Promise<T> {
+  const length = Number(req.headers.get("content-length"));
+  if (Number.isFinite(length) && length > MAX_REQUEST_BODY_BYTES) throw new PayloadTooLargeError();
+  if (!req.body) throw new SyntaxError("Missing request body");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_REQUEST_BODY_BYTES) {
+      await reader.cancel();
+      throw new PayloadTooLargeError();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder().decode(bytes)) as T;
+}
 function validCalendarBody(body: any): boolean {
   return typeof body?.ownerName === "string" && body.ownerName.trim().length > 0 && body.ownerName.length <= 40
     && typeof body?.title === "string" && body.title.trim().length > 0 && body.title.length <= 80
@@ -84,6 +107,25 @@ async function ownerCalendar(env: Env, publicId: string) {
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    const requestId = crypto.randomUUID();
+    let response: Response;
+    try {
+      response = await this.handle(req, env);
+    } catch (error) {
+      // Log only a generated request ID and error class; never log request data, credentials, or wish content.
+      console.error(JSON.stringify({ event: "worker_request_failed", requestId, errorType: error instanceof Error ? error.name : "UnknownError" }));
+      response = fail("internal_error", 500, "Request could not be processed.");
+    }
+    const headers = new Headers(response.headers);
+    headers.set("x-request-id", requestId);
+    headers.set("x-content-type-options", "nosniff");
+    headers.set("referrer-policy", "strict-origin-when-cross-origin");
+    headers.set("x-frame-options", "DENY");
+    headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  },
+
+  async handle(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) {
       const response = await env.ASSETS.fetch(req);
@@ -96,6 +138,7 @@ export default {
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
     try {
+      if (req.method === "GET" && url.pathname === "/api/health") return ok({ status: "ok" });
       if (req.method !== "GET" && !originAllowed(req)) return fail("origin_mismatch", 403);
       if (req.method === "POST" && url.pathname === "/api/calendars") {
         const body = await jsonBody<any>(req);
@@ -227,8 +270,9 @@ export default {
       }
       return fail("not_found", 404);
     } catch (error) {
+      if (error instanceof PayloadTooLargeError) return fail("payload_too_large", 413, "Request body exceeds the 16 KB limit.");
       if (error instanceof SyntaxError) return fail("invalid_input", 400, "Request body must be valid JSON.");
-      return fail("internal_error", 500, "Request could not be processed.");
+      throw error;
     }
   },
 };
