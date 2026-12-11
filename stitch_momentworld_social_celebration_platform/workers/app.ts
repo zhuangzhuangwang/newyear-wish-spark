@@ -206,6 +206,7 @@ async function clearHomepagePrerender(response: Response): Promise<Response> {
   if (!response.headers.get("content-type")?.includes("text/html")) return response;
   let html = await response.text();
   html = clearPrerenderedContainer(html, "root");
+  html = html.replace(/<script\b(?=[^>]*\bid=(['"])homepage-faq-jsonld\1)[^>]*>[\s\S]*?<\/script\s*>/gi, "");
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("etag");

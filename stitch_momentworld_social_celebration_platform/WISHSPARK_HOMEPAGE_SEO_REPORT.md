@@ -51,7 +51,7 @@ The page defines WishSpark consistently as a free online New Year wishes calenda
 
 ## 6. Initial HTML and private routes
 
-A minimal build-time React prerender step writes the homepage markup and FAQ JSON-LD into `dist/client/index.html`; it uses the existing Vite/React stack and adds no dependency or full SSR framework. The homepage hydrates the existing creation experience. Other application routes continue to client-mount; Worker handling removes the homepage prerender shell from non-home static responses. Existing private `/create`, `/owner/*`, `/party/*` and API noindex/no-store behavior is retained.
+A minimal build-time React prerender step writes the homepage markup and FAQ JSON-LD into `dist/client/index.html`; it uses the existing Vite/React stack and adds no dependency or full SSR framework. The homepage hydrates the existing creation experience. Other application routes continue to client-mount; Worker handling removes the homepage prerender shell and homepage-only FAQPage JSON-LD from non-home static responses. Existing private `/create`, `/owner/*`, `/party/*` and API noindex/no-store behavior is retained.
 
 The production-built application was served locally by the Worker/D1 Playwright setup. Tests inspected the raw HTML and loaded the page with JavaScript disabled; H1, intro, How It Works, themes, FAQ, FAQ schema and internal links were present without client JavaScript. This is a local build validation, not a post-deployment production crawl.
 
