@@ -49,9 +49,11 @@ describe("WishSpark crawl metadata", () => {
     const env = { ASSETS: assets } as never;
     for (const path of ["/create", "/owner/private-calendar", "/party/private-calendar"]) {
       const response = await worker.fetch(new Request(`https://newyear.wishspark.party${path}`), env);
+      const body = await response.text();
       expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
       expect(response.headers.get("cache-control")).toBe("private, no-store");
-      expect(await response.text()).not.toContain("public SEO content");
+      expect(body).not.toContain("public SEO content");
+      expect(body).not.toContain("homepage-faq-jsonld");
     }
     const apiResponse = await worker.fetch(new Request("https://newyear.wishspark.party/api/not-a-route"), env);
     expect(apiResponse.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
