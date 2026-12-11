@@ -53,14 +53,14 @@ export function WishRevealModal({ doorNumber, wish, onClose, animation = "read",
         <div className="magical-reveal__light" />
         <div className="magical-reveal__stars">{sparkles.map(([left, top, delay], index) => <span key={index} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${delay}ms` }}>{index % 3 === 0 ? "✦" : "·"}</span>)}</div>
         <RevealDoor doorNumber={doorNumber} themeId={theme.id} phase={phase} />
-        <div className="reveal-envelope" data-testid="reveal-envelope">
-          <img className="reveal-envelope__asset" src={theme.envelopeImages?.[cardVisible ? 1 : 0] ?? theme.envelopeImage} alt="" />
+        <div className="reveal-envelope" data-testid="reveal-envelope" data-theme={theme.id}>
+          <img className="reveal-envelope__asset" src={theme.envelopeImage} alt="" />
           <WaxSeal className="reveal-envelope__seal" mark={wish.stickerId === "heart" ? "♥" : "✦"} />
         </div>
       </div>
       <p className="magical-reveal__status" role="status" aria-live="polite">{final ? "Your friend’s wish is ready to read." : "A sealed wish is finding its way to you."}</p>
       <div className={`magical-reveal__card-shell${cardVisible ? " is-visible" : ""}`}>
-        <article className={`revealed-note magical-reveal__card${cardVisible ? " is-visible" : ""}`} aria-hidden={!messageVisible} aria-live={messageVisible ? "polite" : undefined}>
+        <article className={`revealed-note revealed-note--${theme.id} magical-reveal__card${cardVisible ? " is-visible" : ""}`} data-theme={theme.id} aria-hidden={!messageVisible} aria-live={messageVisible ? "polite" : undefined}>
           {theme.wishCardBack && <img className="revealed-note__art revealed-note__art--back" src={theme.wishCardBack} alt="" aria-hidden="true" />}
           {theme.wishCardFront && <img className="revealed-note__art revealed-note__art--front" src={theme.wishCardFront} alt="" aria-hidden="true" />}
           <WaxSeal className="revealed-note__seal" />
@@ -76,7 +76,7 @@ export function WishRevealModal({ doorNumber, wish, onClose, animation = "read",
       </div>
     </section>}
     {animation === "read" && <>
-      <article className="revealed-note">
+      <article className={`revealed-note revealed-note--${theme.id}`} data-theme={theme.id}>
         {theme.wishCardFront && <img className="revealed-note__art revealed-note__art--front" src={theme.wishCardFront} alt="" aria-hidden="true" />}
         <WaxSeal className="revealed-note__seal" />
         <p className="revealed-note__sticker" aria-label={`${wish.stickerId} sticker`}><span aria-hidden="true">{sticker}</span></p>
