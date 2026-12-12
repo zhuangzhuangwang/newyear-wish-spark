@@ -10,28 +10,33 @@ const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf
 
 describe("WishSpark crawl metadata", () => {
   it("provides the canonical homepage metadata and meaningful crawlable copy", () => {
-    expect(html).toContain("<title>WishSpark | Free New Year Wishes Calendar with Friends</title>");
-    expect(html).toContain("Create a free New Year wishes calendar with 12 surprise doors. Invite friends and family to leave secret wishes, then reveal them on your chosen date. No account needed.");
+    expect(html).toContain("<title>WishSpark — Free Online New Year Wishes Calendar</title>");
+    expect(html).toContain("Create a free online New Year wishes calendar with 12 surprise doors. Invite friends and family to leave heartfelt wishes and reveal them together.");
     expect(html).toContain('<link rel="canonical" href="https://newyear.wishspark.party/"');
+    expect(html).toContain('rel="icon" href="/favicon.svg"');
+    expect(html).toContain('rel="icon" href="/favicon-48.png"');
+    expect(html).toContain('rel="apple-touch-icon" href="/apple-touch-icon.png"');
     expect(html).toContain('property="og:image" content="https://newyear.wishspark.party/assets/og/midnight-gold-fireworks.jpg"');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
   });
 
-  it("contains valid Organization, WebSite, and WebApplication JSON-LD", () => {
+  it("contains consistent Organization, WebSite, WebApplication, and WebPage JSON-LD", () => {
     const serialized = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
     expect(serialized).toBeTruthy();
     const data = JSON.parse(serialized!) as { "@graph": Array<{ "@type": string; name?: string }> };
-    expect(data["@graph"].map(item => item["@type"])).toEqual(["Organization", "WebSite", "WebApplication"]);
-    expect(data["@graph"].every(item => item.name === "WishSpark New Year Wishes Calendar")).toBe(true);
+    expect(data["@graph"].map(item => item["@type"])).toEqual(["Organization", "WebSite", "WebApplication", "WebPage"]);
+    expect(data["@graph"].slice(0, 3).every(item => item.name === "WishSpark")).toBe(true);
+    expect(data["@graph"][3]?.name).toBe("WishSpark — Free Online New Year Wishes Calendar");
   });
 
-  it("keeps homepage copy substantial and FAQ content within the requested word ranges", () => {
-    expect(HOME_CONTENT_WORD_COUNTS.introduction).toBeGreaterThanOrEqual(120);
-    expect(HOME_CONTENT_WORD_COUNTS.introduction).toBeLessThanOrEqual(180);
-    expect(HOME_CONTENT_WORD_COUNTS.steps.every(count => count >= 30 && count <= 50)).toBe(true);
-    expect(HOME_CONTENT_WORD_COUNTS.occasions.every(count => count >= 30 && count <= 50)).toBe(true);
-    expect(HOME_FAQS).toHaveLength(10);
-    expect(HOME_CONTENT_WORD_COUNTS.faqs.every(count => count >= 40 && count <= 80)).toBe(true);
+  it("keeps the core homepage copy useful, concise, and factually scoped", () => {
+    expect(HOME_CONTENT_WORD_COUNTS.introduction).toBeGreaterThanOrEqual(35);
+    expect(HOME_CONTENT_WORD_COUNTS.steps).toHaveLength(3);
+    expect(HOME_CONTENT_WORD_COUNTS.calendar).toBeGreaterThanOrEqual(80);
+    expect(HOME_FAQS).toHaveLength(5);
+    const coreWords = HOME_CONTENT_WORD_COUNTS.introduction + HOME_CONTENT_WORD_COUNTS.steps.reduce((sum, count) => sum + count, 0) + HOME_CONTENT_WORD_COUNTS.calendar + HOME_CONTENT_WORD_COUNTS.faqs.reduce((sum, count) => sum + count, 0);
+    expect(coreWords).toBeGreaterThanOrEqual(400);
+    expect(coreWords).toBeLessThanOrEqual(550);
   });
 
   it("publishes crawler rules, a public-only sitemap, and the established production origin", () => {
@@ -46,8 +51,9 @@ describe("WishSpark crawl metadata", () => {
   it("marks private app responses and API responses noindex at the Worker boundary", async () => {
     const prerendered = '<!doctype html><html><body><div id="root" data-prerendered="true"><main><form>create form</form><section id="homepage-editorial">public SEO content</section></main></div></body></html>';
     const assets = { fetch: async () => new Response(prerendered, { headers: { "content-type": "text/html" } }) };
-    const env = { ASSETS: assets } as never;
-    for (const path of ["/create", "/owner/private-calendar", "/party/private-calendar"]) {
+    const db = { prepare: (query: string) => ({ bind: (id: string) => ({ first: async () => query.includes("title,owner_name,theme_id") ? { title: "Test calendar", owner_name: "Host", theme_id: "midnight-gold-fireworks" } : { id } }) }) };
+    const env = { ASSETS: assets, DB: db } as never;
+    for (const path of ["/create", `/owner/${"a".repeat(32)}`]) {
       const response = await worker.fetch(new Request(`https://newyear.wishspark.party${path}`), env);
       const body = await response.text();
       expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
@@ -77,5 +83,16 @@ describe("WishSpark crawl metadata", () => {
     expect(response.headers.get("location")).toBeNull();
     expect(requestedPath).toBe("/google31311dc9d7bd78d6");
     expect(await response.text()).toBe(token);
+  });
+
+  it("returns real noindex 404 responses for malformed app routes and SPA-fallback assets", async () => {
+    const assets = { fetch: async () => new Response("<html><div id=\"root\"></div></html>", { headers: { "content-type": "text/html" } }) };
+    const db = { prepare: () => ({ bind: () => ({ first: async () => null }) }) };
+    const env = { ASSETS: assets, DB: db } as never;
+    for (const path of ["/this-route-does-not-exist", "/party/not-a-valid-id", `/party/${"b".repeat(32)}`, "/owner/not-a-valid-id", "/missing-image.png"]) {
+      const response = await worker.fetch(new Request(`https://newyear.wishspark.party${path}`), env);
+      expect(response.status, path).toBe(404);
+      expect(response.headers.get("x-robots-tag")).toContain("noindex");
+    }
   });
 });

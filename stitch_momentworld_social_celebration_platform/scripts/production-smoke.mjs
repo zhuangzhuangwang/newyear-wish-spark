@@ -13,15 +13,19 @@ function check(name, condition, detail) {
 
 const publicId = process.env.WISHSPARK_TEST_PUBLIC_ID;
 if (publicId && !/^[a-f0-9]{32}$/.test(publicId)) throw new Error("WISHSPARK_TEST_PUBLIC_ID must be a 32-character hexadecimal public calendar ID.");
-const [home, robots, sitemap, create, health, owner, party] = await Promise.all([
+const [home, robots, sitemap, create, health, owner, party, faviconSvg, faviconPng, appleTouchIcon, missingPage, missingAsset] = await Promise.all([
   get("/"), get("/robots.txt"), get("/sitemap.xml"), get("/create"), get("/api/health"),
   publicId ? get(`/owner/${encodeURIComponent(publicId)}`) : Promise.resolve(null),
   publicId ? get(`/party/${encodeURIComponent(publicId)}`) : Promise.resolve(null),
+  get("/favicon.svg"), get("/favicon-48.png"), get("/apple-touch-icon.png"), get("/phase-seo-1-1-missing-page"), get("/assets/phase-seo-1-1-missing-image.png"),
 ]);
 check("home HTTPS/status", home.response.url.startsWith("https://") && home.response.status === 200, `HTTP ${home.response.status}`);
-check("home title", /<title>WishSpark – Free New Year Wishes Calendar for Friends<\/title>/.test(home.text), "Expected public home title in response HTML");
-check("home description", /name="description"[^>]+Create a free 12-door New Year wishes calendar/.test(home.text), "Expected public description in response HTML");
+check("home title", /<title>WishSpark — Free Online New Year Wishes Calendar<\/title>/.test(home.text), "Expected public home title in response HTML");
+check("home description", /name="description"[^>]+Create a free online New Year wishes calendar with 12 surprise doors/.test(home.text), "Expected public description in response HTML");
 check("home canonical", /rel="canonical" href="https:\/\/newyear\.wishspark\.party\//.test(home.text), "Expected canonical production URL");
+check("home social metadata", /property="og:title" content="WishSpark — Free Online New Year Wishes Calendar"/.test(home.text) && /name="twitter:card" content="summary_large_image"/.test(home.text), "Expected Open Graph and Twitter metadata in initial HTML");
+check("favicon assets", faviconSvg.response.status === 200 && /image\/svg\+xml/i.test(faviconSvg.response.headers.get("content-type") ?? "") && faviconPng.response.status === 200 && appleTouchIcon.response.status === 200, `SVG=${faviconSvg.response.status}; PNG=${faviconPng.response.status}; Apple=${appleTouchIcon.response.status}`);
+check("missing pages and assets return 404", missingPage.response.status === 404 && missingAsset.response.status === 404, `page=${missingPage.response.status}; asset=${missingAsset.response.status}`);
 check("robots", robots.response.status === 200 && robots.text.includes("Sitemap: https://newyear.wishspark.party/sitemap.xml"), `HTTP ${robots.response.status}`);
 check("sitemap", sitemap.response.status === 200 && sitemap.text.includes("https://newyear.wishspark.party/"), `HTTP ${sitemap.response.status}`);
 check("create private cache", create.response.status === 200 && /no-store/i.test(create.response.headers.get("cache-control") ?? ""), `HTTP ${create.response.status}; cache-control=${create.response.headers.get("cache-control") ?? "missing"}`);

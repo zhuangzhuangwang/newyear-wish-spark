@@ -9,7 +9,7 @@ const api = (page: Page, path: string, init?: RequestInit) => page.evaluate(asyn
 
 async function createCalendar(page: Page, title = "Phase 2.2 Friend Calendar") {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Create a Free New Year Wishes Calendar with Friends" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A Free Online New Year Wishes Calendar", exact: true })).toBeVisible();
   const originalTitle = await page.title();
   await page.getByLabel("Your Name").fill("Phase 2.2 Owner");
   await page.getByLabel("Calendar Name").fill(title);

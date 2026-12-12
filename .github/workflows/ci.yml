@@ -12,7 +12,9 @@ permissions:
 
 jobs:
   quality-gate:
-    runs-on: ubuntu-latest
+    # Pin to the stable runner image while ubuntu-latest's 26.04 apt mirrors
+    # intermittently fail Playwright's system dependency installation.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
       run:

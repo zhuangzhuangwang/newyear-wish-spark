@@ -6,50 +6,82 @@ test("homepage response contains the real, visible product content and matching 
   expect(response.status()).toBe(200);
   const html = await response.text();
   expect(html).toContain('data-prerendered="true"');
-  expect(html).toContain("Create a Free New Year Wishes Calendar with Friends");
-  expect(html).toContain("What Is a New Year Wishes Calendar?");
+  expect(html).toContain("A Free Online New Year Wishes Calendar");
+  expect(html).toContain("What Is WishSpark?");
   expect(html).toContain("How Does WishSpark Work?");
-  expect(html).toContain("Choose Your New Year Calendar Theme");
-  expect(html).toContain("New Year Wishes and Ideas to Share");
+  expect(html).toContain("Create a Free Online New Year Wishes Calendar");
+  expect(html).toContain("Explore New Year Calendar Themes");
   expect(html).toContain("Frequently Asked Questions");
   expect(html).toContain("Questions &amp; Ideas");
   expect(html).toContain('href="#create-form-title"');
+  expect(html).toContain("<title>WishSpark — Free Online New Year Wishes Calendar</title>");
+  expect(html).toContain('rel="icon" href="/favicon.svg"');
   expect((html.match(/<h1\b/g) ?? []).length).toBe(1);
+
+  const webGraph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "null") as { "@graph": Array<{ "@type": string }> };
+  expect(webGraph["@graph"].map(entity => entity["@type"])).toEqual(["Organization", "WebSite", "WebApplication", "WebPage"]);
 
   const faqJson = html.match(/<script type="application\/ld\+json" id="homepage-faq-jsonld">([\s\S]*?)<\/script>/)?.[1];
   expect(faqJson).toBeTruthy();
   const faq = JSON.parse(faqJson!) as { "@type": string; mainEntity: Array<{ name: string }> };
   expect(faq["@type"]).toBe("FAQPage");
-  expect(faq.mainEntity).toHaveLength(10);
+  expect(faq.mainEntity).toHaveLength(5);
   for (const question of faq.mainEntity) {
     expect(html).toContain(`<summary><h3>${question.name}</h3></summary>`);
     expect(html).toContain(question.acceptedAnswer.text);
   }
   expect(faq.mainEntity.map(item => item.name)).toEqual([
-    "Is WishSpark free?",
+    "Is WishSpark free to use?",
     "Do I need to create an account?",
-    "How many doors does a New Year calendar have?",
-    "How can I invite friends?",
-    "Can friends leave secret wishes?",
-    "How many wishes can each visitor submit?",
+    "How many doors does a WishSpark calendar have?",
+    "Can friends send wishes without creating an account?",
     "When can I reveal the wishes?",
-    "Can I create a calendar for my family?",
-    "Does WishSpark work on mobile devices?",
-    "Are my private wishes publicly visible?",
   ]);
+});
+
+test("Worker returns noindex for an existing calendar and HTTP 404 for missing routes and assets", async ({ page, request }) => {
+  await page.goto("/");
+  const created = await page.evaluate(async () => {
+    const response = await fetch("/api/calendars", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ownerName: "SEO QA", title: "Route status verification", themeId: "midnight-gold-fireworks", timezone: "UTC", startDate: new Date().toISOString().slice(0, 10), turnstileToken: "local-development-only" }),
+    });
+    return { status: response.status, body: await response.json() as { data?: { calendar?: { publicId?: string } } } };
+  });
+  expect(created.status).toBe(201);
+  const publicId = created.body.data?.calendar?.publicId;
+  expect(publicId).toMatch(/^[a-f0-9]{32}$/);
+
+  for (const route of [`/party/${publicId}`, `/owner/${publicId}`]) {
+    const response = await request.get(route);
+    expect(response.status(), route).toBe(200);
+    expect(response.headers()["x-robots-tag"], route).toContain("noindex");
+    expect(response.headers()["cache-control"], route).toBe("private, no-store");
+  }
+  for (const route of ["/not-a-real-route", "/party/not-a-valid-id", `/party/${"f".repeat(32)}`, "/missing-image.png"]) {
+    const response = await request.get(route);
+    expect(response.status(), route).toBe(404);
+    expect(response.headers()["x-robots-tag"], route).toContain("noindex");
+  }
+  for (const icon of ["/favicon.svg", "/favicon-48.png", "/apple-touch-icon.png"]) {
+    const response = await request.get(icon);
+    expect(response.status(), icon).toBe(200);
+    expect(response.headers()["content-type"]).not.toContain("text/html");
+  }
 });
 
 test("prerendered homepage works without JavaScript and keeps FAQ details accessible", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Create a Free New Year Wishes Calendar with Friends" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "A Free Online New Year Wishes Calendar", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "How Does WishSpark Work?" })).toBeVisible();
   const faq = page.locator("#faq details").first().locator("summary");
   await expect(page.locator("#faq details").first()).not.toHaveAttribute("open", "");
   await faq.focus();
   await page.keyboard.press("Space");
-  await expect(page.getByText("There is no paid plan or checkout in the current product.")).toBeVisible();
+  await expect(page.getByText("The current product has no paid plan or checkout.")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
   await context.close();
@@ -60,7 +92,7 @@ test("homepage core-section anchors stay visible and follow the current section"
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Homepage sections" });
   const themesLink = nav.getByRole("link", { name: "Themes" });
-  await expect(nav.getByRole("link")).toHaveCount(8);
+  await expect(nav.getByRole("link")).toHaveCount(6);
   expect(await nav.evaluate(element => getComputedStyle(element).position)).toBe("sticky");
   await themesLink.click();
   await expect(page).toHaveURL(/#themes$/);
@@ -95,6 +127,10 @@ test("homepage hydrates without errors and stays responsive from small phone to 
   await page.getByLabel("Your Name").fill("WishSpark QA");
   await expect(page.getByLabel("Your Name")).toHaveValue("WishSpark QA");
   await page.getByLabel("Your Name").clear();
+  await page.getByLabel("Your Name").blur();
+  await page.locator("#questions-ideas").scrollIntoViewIfNeeded();
+  await expect(page.locator("#questions-ideas")).not.toContainText("Loading comments...");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 
   await mkdir("e2e/artifacts/seo-homepage", { recursive: true });
@@ -109,6 +145,10 @@ test("homepage hydrates without errors and stays responsive from small phone to 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow, `horizontal overflow at ${viewport.width}px`).toBe(false);
+    if (viewport.width === 320 || viewport.width === 390) {
+      const columns = await page.locator(".homepage-themes").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+      expect(columns, `theme cards should remain readable at ${viewport.width}px`).toBe(viewport.width === 320 ? 1 : 2);
+    }
     await page.screenshot({ path: `e2e/artifacts/seo-homepage/${viewport.filename}`, fullPage: true, animations: "disabled" });
   }
   await page.setViewportSize({ width: 1440, height: 900 });

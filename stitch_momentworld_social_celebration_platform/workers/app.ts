@@ -193,6 +193,27 @@ function socialCalendarHtml(response: Response, env: Env, publicId: string, cale
     .transform(new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
 }
 
+function notFoundPage(): Response {
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | WishSpark</title></head><body><main><h1>We couldn’t find this page.</h1><p>The link may be incorrect or no longer available.</p><a href="/">Return to WishSpark</a></main></body></html>', {
+    status: 404,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow, noarchive" },
+  });
+}
+
+function privateHtml(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("x-robots-tag", "noindex, nofollow, noarchive");
+  headers.set("cache-control", "private, no-store");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+function requestWithoutCacheValidators(req: Request): Request {
+  const headers = new Headers(req.headers);
+  headers.delete("if-none-match");
+  headers.delete("if-modified-since");
+  return new Request(req, { headers });
+}
+
 function clearPrerenderedContainer(html: string, id: string): string {
   const openingPattern = new RegExp(`<div\\b(?=[^>]*\\bid=(['"])${id}\\1)[^>]*>`);
   const match = openingPattern.exec(html);
@@ -251,27 +272,50 @@ export default {
   async handle(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) {
+      if (req.method !== "GET" && req.method !== "HEAD") return notFoundPage();
       // Cloudflare's default HTML handling redirects `/file.html` to `/file`.
       // Search Console's HTML-file verifier requires the exact uploaded URL with no redirect.
       if (req.method === "GET" && url.pathname === "/google31311dc9d7bd78d6.html") {
         const assetUrl = new URL(req.url);
         assetUrl.pathname = "/google31311dc9d7bd78d6";
-        return env.ASSETS.fetch(new Request(assetUrl, req));
+        const verification = await env.ASSETS.fetch(new Request(assetUrl, req));
+        return verification.ok || verification.status === 304 ? verification : notFoundPage();
       }
-      let response = await env.ASSETS.fetch(req);
       const path = url.pathname;
-      const partyMatch = req.method === "GET" ? path.match(/^\/party\/([a-f0-9]+)\/?$/) : null;
-      if (partyMatch) {
-        const calendar = await env.DB.prepare("SELECT title,owner_name,theme_id FROM calendars WHERE public_id=?").bind(partyMatch[1]).first<{ title: string; owner_name: string; theme_id: string }>();
-        if (calendar && response.ok) response = socialCalendarHtml(response, env, partyMatch[1], calendar);
+      const ownerMatch = path.match(/^\/owner\/([a-f0-9]{32})\/?$/);
+      const partyMatch = path.match(/^\/party\/([a-f0-9]{32})\/?$/);
+      const isCreatePage = path === "/create";
+
+      if (path.startsWith("/owner/") || path.startsWith("/party/")) {
+        if (!ownerMatch && !partyMatch) return notFoundPage();
+        const publicId = (ownerMatch ?? partyMatch)![1]!;
+        const calendar = partyMatch
+          ? await env.DB.prepare("SELECT title,owner_name,theme_id FROM calendars WHERE public_id=?").bind(publicId).first<{ title: string; owner_name: string; theme_id: string }>()
+          : await env.DB.prepare("SELECT id FROM calendars WHERE public_id=?").bind(publicId).first<{ id: string }>();
+        if (!calendar) return notFoundPage();
+        const response = await env.ASSETS.fetch(requestWithoutCacheValidators(req));
+        if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return notFoundPage();
+        let page = await clearHomepagePrerender(response);
+        if (partyMatch) page = socialCalendarHtml(page, env, publicId, calendar as { title: string; owner_name: string; theme_id: string });
+        return privateHtml(page);
       }
-      if (path !== "/") response = await clearHomepagePrerender(response);
-      const isPrivatePage = path === "/create" || path.startsWith("/create/") || path.startsWith("/owner/") || path.startsWith("/party/");
-      if (!isPrivatePage) return response;
-      const headers = new Headers(response.headers);
-      headers.set("x-robots-tag", "noindex, nofollow, noarchive");
-      headers.set("cache-control", "private, no-store");
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+
+      if (path.startsWith("/create/")) return notFoundPage();
+      if (path !== "/" && !isCreatePage && path.endsWith("/")) return notFoundPage();
+      let response = await env.ASSETS.fetch(path === "/" || isCreatePage ? requestWithoutCacheValidators(req) : req);
+      if (response.status === 304) return response;
+      if (!response.ok) return notFoundPage();
+      const contentType = response.headers.get("content-type") ?? "";
+      if (path !== "/" && !isCreatePage && contentType.includes("text/html")) return notFoundPage();
+      if (path === "/") {
+        if (!contentType.includes("text/html")) return notFoundPage();
+        return response;
+      }
+      if (isCreatePage) {
+        response = await clearHomepagePrerender(response);
+        return privateHtml(response);
+      }
+      return response;
     }
     try {
       if (req.method === "GET" && url.pathname === "/api/health") return ok({ status: "ok" });
