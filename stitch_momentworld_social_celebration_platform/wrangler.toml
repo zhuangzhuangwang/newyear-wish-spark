@@ -1,7 +1,7 @@
 name = "momentworld"
 main = "workers/app.ts"
 compatibility_date = "2026-12-09"
-assets = { directory = "./dist/client", binding = "ASSETS", not_found_handling = "single-page-application" }
+assets = { directory = "./dist/client", binding = "ASSETS", not_found_handling = "single-page-application", run_worker_first = ["/api/*", "/create", "/create/*", "/owner/*", "/party/*", "/google31311dc9d7bd78d6.html"] }
 
 [[d1_databases]]
 binding = "DB"

@@ -58,4 +58,24 @@ describe("WishSpark crawl metadata", () => {
     const apiResponse = await worker.fetch(new Request("https://newyear.wishspark.party/api/not-a-route"), env);
     expect(apiResponse.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
   });
+
+  it("serves the Google verification file from its exact URL without relying on an HTML redirect", async () => {
+    let requestedPath = "";
+    const token = "google-site-verification: google31311dc9d7bd78d6.html";
+    const assets = {
+      fetch: async (request: Request) => {
+        requestedPath = new URL(request.url).pathname;
+        return new Response(token, { headers: { "content-type": "text/html" } });
+      },
+    };
+    const response = await worker.fetch(
+      new Request("https://newyear.wishspark.party/google31311dc9d7bd78d6.html"),
+      { ASSETS: assets } as never,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(requestedPath).toBe("/google31311dc9d7bd78d6");
+    expect(await response.text()).toBe(token);
+  });
 });

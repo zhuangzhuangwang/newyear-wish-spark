@@ -236,6 +236,13 @@ export default {
   async handle(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) {
+      // Cloudflare's default HTML handling redirects `/file.html` to `/file`.
+      // Search Console's HTML-file verifier requires the exact uploaded URL with no redirect.
+      if (req.method === "GET" && url.pathname === "/google31311dc9d7bd78d6.html") {
+        const assetUrl = new URL(req.url);
+        assetUrl.pathname = "/google31311dc9d7bd78d6";
+        return env.ASSETS.fetch(new Request(assetUrl, req));
+      }
       let response = await env.ASSETS.fetch(req);
       const path = url.pathname;
       const partyMatch = req.method === "GET" ? path.match(/^\/party\/([a-f0-9]+)\/?$/) : null;
