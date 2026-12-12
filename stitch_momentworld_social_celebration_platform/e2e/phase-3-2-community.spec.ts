@@ -33,6 +33,7 @@ test("a visitor posts an anonymous question and it persists after refresh", asyn
   await expect(page.getByRole("status").filter({ hasText: "Your comment has been posted!" })).toBeVisible();
   const card = community.locator(".community-comment").filter({ hasText: "What new themes would you like to see next year?" });
   await expect(card).toContainText("Anonymous");
+  await expect(card.locator("time")).toHaveText(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/);
   await page.screenshot({ path: `${artifactDir}/questions-ideas-comments-desktop.png`, fullPage: true, animations: "disabled" });
   await page.reload();
   await expect(community.getByText("What new themes would you like to see next year?")).toBeVisible();
@@ -64,6 +65,16 @@ test("a visitor can report a comment and gets a private confirmation", async ({ 
   await root.locator(":scope > .community-comment__actions").getByRole("button", { name: "Report" }).click();
   const dialog = page.getByRole("dialog", { name: "Report comment" });
   await expect(dialog).toBeVisible();
+  const modalLayout = await dialog.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    const heading = element.querySelector("h2")!.getBoundingClientRect();
+    return {
+      portalParent: element.closest(".mw-modal-scrim")?.parentElement === document.body,
+      withinViewport: box.top >= 0 && box.bottom <= window.innerHeight,
+      headingVisible: heading.top >= box.top && heading.bottom <= box.bottom,
+    };
+  });
+  expect(modalLayout).toEqual({ portalParent: true, withinViewport: true, headingVisible: true });
   await page.screenshot({ path: `${artifactDir}/questions-ideas-report-dialog.png`, animations: "disabled" });
   await dialog.getByLabel("Reason").selectOption("other");
   await dialog.getByRole("button", { name: "Send Report" }).click();
@@ -88,6 +99,22 @@ test("Load More fetches the next stable D1 comment page", async ({ page }) => {
   await community.getByRole("button", { name: "Load More" }).click();
   await expect(community.locator(".community-comment")).toHaveCount(12);
   await expect(community.getByText(/Stable pagination item \d+/)).toHaveCount(11);
+});
+
+test("question and idea topics render with clear labels and readable contrast", async ({ page }) => {
+  await page.goto("/");
+  const community = section(page);
+  const body = "Question: Can I choose a first reveal date?\nIdea: Show all 12 dates in the preview.";
+  await community.getByLabel("Name (optional)").fill("WishSpark 团队");
+  await community.getByLabel("Comment", { exact: true }).fill(body);
+  await community.getByRole("button", { name: "Post Comment" }).click();
+  const topic = community.locator(".community-comment__topic").filter({ hasText: "Can I choose a first reveal date?" });
+  await expect(topic.locator("p")).toHaveCount(2);
+  await expect(topic.getByText("Question", { exact: true })).toBeVisible();
+  await expect(topic.getByText("Idea", { exact: true })).toBeVisible();
+  const textColor = await topic.locator("p").first().evaluate(element => getComputedStyle(element).color);
+  expect(textColor).toBe("rgb(51, 38, 48)");
+  await community.locator(".community-comment").filter({ hasText: "Can I choose a first reveal date?" }).screenshot({ path: `${artifactDir}/questions-ideas-team-topic.png`, animations: "disabled" });
 });
 
 test("submission errors keep the draft and allow a real retry", async ({ page }) => {

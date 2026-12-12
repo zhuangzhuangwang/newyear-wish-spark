@@ -8,11 +8,20 @@ function formatCommentDate(value: string): { iso: string; label: string } {
   const normalized = /(?:Z|[+-]\d\d:?\d\d)$/i.test(value) ? value : `${value.replace(" ", "T")}Z`;
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return { iso: "", label: "Recently" };
-  return { iso: date.toISOString(), label: new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date) };
+  return { iso: date.toISOString(), label: new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(date) };
 }
 
 function initials(name: string): string {
   return name === "Anonymous" ? "A" : [...name.trim()].slice(0, 2).join("").toLocaleUpperCase();
+}
+
+function CommentBody({ body }: { body: string }) {
+  const topic = /^Question:\s*([\s\S]*?)\nIdea:\s*([\s\S]*)$/i.exec(body.trim());
+  if (!topic) return <p className="community-comment__body">{body}</p>;
+  return <div className="community-comment__topic">
+    <p><span>Question</span>{topic[1]}</p>
+    <p><span>Idea</span>{topic[2]}</p>
+  </div>;
 }
 
 export function CommentCard({ comment, onReply, onReport }: {
@@ -28,7 +37,7 @@ export function CommentCard({ comment, onReply, onReport }: {
       <span className="community-comment__avatar" aria-hidden="true">{initials(comment.displayName)}</span>
       <div className="community-comment__identity"><h4 id={`community-comment-${comment.id}`}>{comment.displayName}</h4><time dateTime={date.iso || undefined}>{date.label}</time></div>
     </div>
-    <p className="community-comment__body">{comment.body}</p>
+    <CommentBody body={comment.body} />
     <div className="community-comment__actions">
       <Button type="button" variant="quiet" onClick={() => setReplying(value => !value)} aria-expanded={replying}>Reply</Button>
       <Button type="button" variant="quiet" onClick={() => setReportingId(comment.id)}>Report</Button>
