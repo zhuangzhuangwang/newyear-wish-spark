@@ -6,7 +6,7 @@ Implemented the homepage SEO/GEO work on branch `codex/phase-seo-1-1-homepage-se
 
 Implementation commit: `3e54aadee894260cefaaea3a8ca9380d7cece834` (`feat(seo): optimize WishSpark homepage SEO and GEO`).
 
-This delivery is local only. It has not been pushed, merged, or deployed. No production database, schema, or secret was changed. The production site remains on its older deployment and therefore does not yet include the changes in this report.
+The Phase SEO 1.1 implementation was merged through PR #13 and deployed to Production as Worker version `5f90231b-dd04-4375-8423-0deb80e937f0`. This report was first authored before that release. A follow-up semantic main-content repair is being tracked separately in `PHASE_SEO_1_1_GEO_REPAIR_REPORT.md`. Neither change modifies production D1, schema, or secrets.
 
 ## What changed
 
@@ -65,9 +65,9 @@ No API contract, business logic, D1 schema, migration, cookie, or user data mode
 
 ## Production comparison (read-only checks)
 
-At audit time `https://newyear.wishspark.party/` returned HTTP 200, but still served the older homepage title and description. The live favicon paths `/favicon.svg`, `/favicon-48.png`, and `/apple-touch-icon.png` returned the SPA HTML instead of image content. Unknown app paths and nonexistent static asset paths also returned HTTP 200 HTML on the live deployment. Those observations are consistent with production not yet having this branch.
+Before the Phase SEO 1.1 release, the live homepage had the older title/description, favicon URLs fell back to SPA HTML, and unknown paths returned 200. After the release, the production smoke test confirmed the new homepage metadata, favicon image content types, `/create` noindex/no-store, valid calendar routes, generic 404s for invalid routes and missing assets, and HTTP 200 for `robots.txt` and `sitemap.xml`.
 
-The live `robots.txt` and `sitemap.xml` returned HTTP 200. No write action was made against production. Deployment remains necessary before live behavior can be rechecked against this implementation.
+The follow-up GEO repair moves the existing editorial sections into the single `<main>` landmark. That semantic adjustment is not included in Worker version `5f90231b-dd04-4375-8423-0deb80e937f0` yet; its release status is tracked in the repair report.
 
 ## Screenshots
 
@@ -122,11 +122,11 @@ Playwright covers initial prerendered metadata and FAQ structured data, live val
 
 ## Remaining items and risks
 
-1. Production still needs a later authorized deployment before the live title, favicon content types, and real 404 behavior can be confirmed online.
-2. After deployment, submit or inspect the sitemap in Search Console and validate the homepage using URL Inspection. Search indexing and AI search citations are external outcomes and cannot be guaranteed by a code change.
+1. The semantic main-content repair needs its own release and a repeat audit in the same third-party GEO analyzer that produced the 185-word screenshot. Local structural checks cannot guarantee that tool’s exact score.
+2. Submit or inspect the sitemap in Search Console and validate the homepage using URL Inspection. Search indexing and AI search citations are external outcomes and cannot be guaranteed by a code change.
 3. The lint command reports 10 pre-existing `any` warnings; this phase did not broaden scope to unrelated Worker/test typing cleanup.
-4. `run_worker_first` now routes all paths through the Worker so it can decide whether to serve assets or a real 404. The local Worker/asset integration and dry-run passed; production edge behavior still needs a post-deploy smoke check.
+4. `run_worker_first` routes all paths through the Worker so it can decide whether to serve assets or a real 404. Local Worker integration, dry-run, and the previous production smoke passed.
 
 ## Recommendation
 
-The branch is ready for review and later deployment. Do not treat the currently live site as updated until deployment and post-deployment smoke validation are performed.
+The original Phase SEO 1.1 change is deployed. Review and release the follow-up main-content repair separately, then rerun the GEO analyzer to verify its measured content depth and heading hierarchy.
