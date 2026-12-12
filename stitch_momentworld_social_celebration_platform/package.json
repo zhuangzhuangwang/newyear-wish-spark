@@ -19,7 +19,7 @@
     "cf:dev": "wrangler dev",
     "db:local": "wrangler d1 migrations apply momentworld --local",
     "db:staging": "wrangler d1 migrations apply momentworld --env staging --remote",
-    "db:production": "wrangler d1 migrations apply momentworld --env production --remote",
+    "db:production": "wrangler d1 migrations apply momentworld-production --env production --remote",
     "deploy:staging": "npm run build && wrangler deploy --env staging",
     "deploy:production": "VITE_TURNSTILE_ENABLED=false npm run build && wrangler deploy --env production"
   },
