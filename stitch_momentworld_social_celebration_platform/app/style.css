@@ -1488,6 +1488,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .community-comment { padding: 14px; }
   .community-comment__replies, .community-reply-form { margin-left: 8px; padding-left: 9px; }
 }
+@media (max-width: 360px) {
+  .homepage-themes { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) {
   .homepage-editorial *, .homepage-editorial *::before, .homepage-editorial *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WishSpark">
+  <rect width="64" height="64" rx="15" fill="#10152f"/>
+  <path d="M32 7.5 37 25l17.5 7-17.5 6L32 56.5 26 38l-17.5-6L26 25 32 7.5Z" fill="#f3d28a"/>
+  <circle cx="32" cy="32" r="5" fill="#fff4d4"/>
+</svg>
