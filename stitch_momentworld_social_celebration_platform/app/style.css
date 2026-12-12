@@ -174,8 +174,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .mw-toast--error { border-color: #994b54; color: var(--danger); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-.mw-modal-scrim { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); background: rgb(7 8 23 / 78%); backdrop-filter: blur(5px); }
-.mw-modal { width: min(100%, 520px); max-height: min(820px, calc(100dvh - 48px)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #65568c; border-radius: 22px; padding: clamp(20px, 5vw, 30px); background: linear-gradient(145deg, #2a2450, #191932 70%); box-shadow: 0 24px 70px rgb(0 0 0 / 48%), 0 0 24px rgb(232 191 115 / 8%); animation: modal-in 200ms ease-out both; }
+.mw-modal-scrim { position: fixed; z-index: 100; inset: 0; display: grid; align-items: start; justify-items: center; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); background: rgb(7 8 23 / 78%); backdrop-filter: blur(5px); }
+.mw-modal { width: min(100%, 520px); max-height: min(820px, calc(100dvh - 48px)); margin-block: auto; overflow-y: auto; overscroll-behavior: contain; border: 1px solid #65568c; border-radius: 22px; padding: clamp(20px, 5vw, 30px); background: linear-gradient(145deg, #2a2450, #191932 70%); box-shadow: 0 24px 70px rgb(0 0 0 / 48%), 0 0 24px rgb(232 191 115 / 8%); animation: modal-in 200ms ease-out both; }
 .mw-modal__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
 .mw-modal__header h2 { margin: 6px 0 0; color: var(--parchment); font: 600 clamp(24px, 5vw, 30px)/1.2 'Playfair Display', serif; overflow-wrap: anywhere; }
 .mw-icon-button { width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 24px; }
@@ -1435,8 +1435,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .community-comment__avatar--small { width: 31px; height: 31px; font-size: 11px; }
 .community-comment__identity { display: grid; min-width: 0; gap: 2px; }
 .community-comment__identity h4 { overflow: hidden; margin: 0; color: #432d37; font-size: 13px; font-weight: 700; text-overflow: ellipsis; }
-.community-comment__identity time { color: #71636a; font-size: 10px; }
+.community-comment__identity time { color: #5e4e56; font-size: 11px; }
 .community-comment__body { margin: 12px 0 10px; color: #3d3237; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.community-comment__topic { display: grid; gap: 10px; margin: 13px 0 10px; color: #332630; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.community-comment__topic p { margin: 0; color: #332630; }
+.community-comment__topic span { display: block; margin-bottom: 2px; color: #725329; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .community-comment__actions { display: flex; min-height: 36px; align-items: center; gap: 8px; }
 .community-comment__actions .mw-button { min-height: 36px; padding: 6px 10px; color: #573947; font-size: 12px; }
 .community-comment__reply-count { margin-left: auto; color: #69585e; font-size: 11px; }
@@ -1447,7 +1450,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .community-form--compact .community-form__actions .mw-button { min-height: 42px; }
 .community-list__load-more { justify-self: center; min-height: 44px; }
 .community-report-form { display: grid; gap: 15px; }
-.community-report-form__privacy { margin: 0; color: #d2c8dc; font-size: 13px; line-height: 1.55; }
+.community-report-form__privacy { margin: 0; color: #e4d9ef; font-size: 13px; line-height: 1.55; }
 .community-report-form .community-form__actions { margin-top: 5px; }
 .community-section :focus-visible { outline: 2px solid #f2cc78; outline-offset: 3px; }
 @media (max-width: 900px) {

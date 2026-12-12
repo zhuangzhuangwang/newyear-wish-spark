@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, type PropsWithChildren } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "./Button";
 
 export function Modal({ title, onClose, children, labelledBy }: PropsWithChildren<{ title: string; onClose: () => void; labelledBy?: string }>) {
@@ -79,10 +80,13 @@ export function Modal({ title, onClose, children, labelledBy }: PropsWithChildre
       if (previous?.isConnected) previous.focus();
     };
   }, []);
-  return <div className="mw-modal-scrim" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  const modal = <div className="mw-modal-scrim" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="mw-modal" role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1} ref={dialog}>
       <header className="mw-modal__header"><div><p className="mw-eyebrow">WISHSPARK</p><h2 id={headingId}>{title}</h2></div><Button variant="quiet" className="mw-icon-button" onClick={onClose} aria-label="Close dialog">×</Button></header>
       {children}
     </div>
   </div>;
+  // Portalling keeps fixed dialogs anchored to the viewport even when their
+  // trigger is inside a transformed card, carousel, or clipped section.
+  return typeof document === "undefined" ? modal : createPortal(modal, document.body);
 }
