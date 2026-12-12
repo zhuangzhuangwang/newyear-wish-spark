@@ -1,4 +1,5 @@
 import { addCalendarDays, isCalendarDate, isRevealDateReached, isValidTimeZone, todayInTimeZone } from "./date";
+import { COMMUNITY_PAGE_SIZE, decodeCommunityCursor, encodeCommunityCursor, isCommunityCommentId, isCommunityReportReason, normalizeCommunityCommentInput } from "./community";
 
 interface Env {
   DB: D1Database;
@@ -25,8 +26,12 @@ const GROWTH_OG_IMAGES: Record<string, string> = {
 };
 const SHARE_DESCRIPTION = "Join this WishSpark New Year calendar. Leave a secret wish behind one of 12 doors and reveal a new surprise each day.";
 
-type ApiErrorCode = "invalid_input" | "payload_too_large" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
+type ApiErrorCode = "invalid_input" | "invalid_content_type" | "payload_too_large" | "not_found" | "forbidden" | "invalid_guest" | "guest_rate_limited" | "community_rate_limited" | "guest_limit_reached" | "door_unavailable" | "not_revealable" | "not_revealed" | "turnstile_failed" | "turnstile_unavailable" | "origin_mismatch" | "internal_error";
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+const COMMUNITY_RATE_POLICIES = {
+  comment: [{ windowSeconds: 300, maxAttempts: 5 }, { windowSeconds: 3600, maxAttempts: 20 }],
+  report: [{ windowSeconds: 3600, maxAttempts: 10 }],
+} as const;
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, private", "x-robots-tag": "noindex, nofollow, noarchive", ...headers } });
 const ok = (data: unknown, status = 200, headers: HeadersInit = {}) => json({ data }, status, headers);
 const fail = (code: ApiErrorCode, status: number, message: string = code) => json({ error: { code, message } }, status);
@@ -37,6 +42,16 @@ async function hmac(value: string, secret: string): Promise<string> {
   return b64(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
 }
 async function sha(value: string): Promise<string> { return b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))); }
+async function communityRateAllowed(env: Env, ip: string, action: "comment" | "report"): Promise<boolean> {
+  const ipHash = await hmac(`community-rate:${ip}`, env.SESSION_SECRET);
+  await env.DB.prepare("DELETE FROM community_rate_limits WHERE window_started_at<=unixepoch()-3600").run();
+  for (const policy of COMMUNITY_RATE_POLICIES[action]) {
+    const rate = await env.DB.prepare("INSERT INTO community_rate_limits(ip_hash,action_type,window_seconds,window_started_at,attempts) VALUES(?,?,?,unixepoch(),1) ON CONFLICT(ip_hash,action_type,window_seconds) DO UPDATE SET attempts=CASE WHEN community_rate_limits.window_started_at<=unixepoch()-excluded.window_seconds THEN 1 ELSE community_rate_limits.attempts+1 END,window_started_at=CASE WHEN community_rate_limits.window_started_at<=unixepoch()-excluded.window_seconds THEN unixepoch() ELSE community_rate_limits.window_started_at END RETURNING attempts")
+      .bind(ipHash, action, policy.windowSeconds).first<{ attempts: number }>();
+    if (!rate || rate.attempts > policy.maxAttempts) return false;
+  }
+  return true;
+}
 function readCookie(req: Request, name: string): string | null {
   const pair = req.headers.get("cookie")?.split(";").map(part => part.trim()).find(part => part.startsWith(`${name}=`));
   if (!pair) return null;
@@ -283,6 +298,81 @@ export default {
         const ownerExpiry = Math.floor(Date.now() / 1000) + 365 * 86400;
         const signature = await hmac(`${token}:${ownerExpiry}`, env.SESSION_SECRET);
         return ok({ calendar: { publicId, title: body.title.trim(), ownerName: body.ownerName.trim(), doors: 12 }, shareUrl: `${env.PUBLIC_ORIGIN}/party/${publicId}`, ownerUrl: `/owner/${publicId}` }, 201, { "set-cookie": setCookie(`mw_owner_${publicId}`, `${token}.${ownerExpiry}.${signature}`, req, 60 * 60 * 24 * 365) });
+      }
+
+      if (req.method === "GET" && url.pathname === "/api/community/comments") {
+        const rawLimit = url.searchParams.get("limit");
+        const limit = rawLimit === null ? COMMUNITY_PAGE_SIZE : Number(rawLimit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > COMMUNITY_PAGE_SIZE) return fail("invalid_input", 400, "Limit must be between 1 and 10.");
+        const rawCursor = url.searchParams.get("cursor");
+        const cursor = rawCursor ? decodeCommunityCursor(rawCursor) : null;
+        if (rawCursor && !cursor) return fail("invalid_input", 400, "The comment cursor is invalid.");
+        const page = cursor
+          ? await env.DB.prepare("SELECT id,display_name,body,created_at FROM community_comments WHERE status='visible' AND parent_id IS NULL AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT ?").bind(cursor.createdAt, cursor.createdAt, cursor.id, limit + 1).all<{ id: string; display_name: string | null; body: string; created_at: string }>()
+          : await env.DB.prepare("SELECT id,display_name,body,created_at FROM community_comments WHERE status='visible' AND parent_id IS NULL ORDER BY created_at DESC,id DESC LIMIT ?").bind(limit + 1).all<{ id: string; display_name: string | null; body: string; created_at: string }>();
+        const hasMore = page.results.length > limit;
+        const roots = page.results.slice(0, limit);
+        const parentIds = roots.map(row => row.id);
+        const replies = parentIds.length
+          ? await env.DB.prepare(`SELECT id,parent_id,display_name,body,created_at FROM community_comments WHERE status='visible' AND parent_id IN (${parentIds.map(() => "?").join(",")}) ORDER BY created_at ASC,id ASC`).bind(...parentIds).all<{ id: string; parent_id: string; display_name: string | null; body: string; created_at: string }>()
+          : { results: [] as Array<{ id: string; parent_id: string; display_name: string | null; body: string; created_at: string }> };
+        const repliesByParent = new Map<string, typeof replies.results>();
+        for (const reply of replies.results) repliesByParent.set(reply.parent_id, [...(repliesByParent.get(reply.parent_id) ?? []), reply]);
+        return ok({
+          comments: roots.map(row => {
+            const childReplies = repliesByParent.get(row.id) ?? [];
+            return {
+              id: row.id,
+              displayName: row.display_name || "Anonymous",
+              body: row.body,
+              createdAt: row.created_at,
+              replyCount: childReplies.length,
+              replies: childReplies.map(reply => ({ id: reply.id, parentId: reply.parent_id, displayName: reply.display_name || "Anonymous", body: reply.body, createdAt: reply.created_at })),
+            };
+          }),
+          nextCursor: hasMore && roots.length ? encodeCommunityCursor({ createdAt: roots.at(-1)!.created_at, id: roots.at(-1)!.id }) : null,
+        });
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/community/comments") {
+        if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return fail("invalid_content_type", 415, "Send comment data as JSON.");
+        const input = normalizeCommunityCommentInput(await jsonBody<unknown>(req));
+        if (!input) return fail("invalid_input", 400, "Add a comment of up to 500 characters and a name of up to 40 characters.");
+        if (input.website) return fail("invalid_input", 400, "The comment could not be accepted.");
+        if (input.parentId) {
+          if (!isCommunityCommentId(input.parentId)) return fail("invalid_input", 400, "The reply target is invalid.");
+          const parent = await env.DB.prepare("SELECT id,parent_id,status FROM community_comments WHERE id=?").bind(input.parentId).first<{ id: string; parent_id: string | null; status: string }>();
+          if (!parent || parent.status !== "visible") return fail("not_found", 404, "This comment is no longer available.");
+          if (parent.parent_id !== null) return fail("invalid_input", 400, "Replies can only be added to a conversation, not another reply.");
+        }
+        const ip = req.headers.get("cf-connecting-ip") ?? "local-development";
+        if (!await communityRateAllowed(env, ip, "comment")) return fail("community_rate_limited", 429, "You have posted a few comments recently. Please try again later.");
+        const id = uuid();
+        if (input.parentId) {
+          const inserted = await env.DB.prepare("INSERT INTO community_comments(id,parent_id,display_name,body,status) SELECT ?,?,?,?,'visible' WHERE EXISTS(SELECT 1 FROM community_comments WHERE id=? AND parent_id IS NULL AND status='visible')").bind(id, input.parentId, input.displayName, input.body, input.parentId).run();
+          if (!inserted.meta.changes) return fail("not_found", 404, "This conversation is no longer available.");
+        } else {
+          await env.DB.prepare("INSERT INTO community_comments(id,parent_id,display_name,body,status) VALUES(?,NULL,?,?,'visible')").bind(id, input.displayName, input.body).run();
+        }
+        const comment = await env.DB.prepare("SELECT id,parent_id,display_name,body,created_at FROM community_comments WHERE id=?").bind(id).first<{ id: string; parent_id: string | null; display_name: string | null; body: string; created_at: string }>();
+        if (!comment) throw new Error("Community comment insert was not readable.");
+        return ok({ comment: { id: comment.id, parentId: comment.parent_id, displayName: comment.display_name || "Anonymous", body: comment.body, createdAt: comment.created_at } }, 201);
+      }
+
+      const communityReportMatch = url.pathname.match(/^\/api\/community\/comments\/([^/]+)\/report$/);
+      if (req.method === "POST" && communityReportMatch) {
+        if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return fail("invalid_content_type", 415, "Send report data as JSON.");
+        const commentId = communityReportMatch[1]!;
+        if (!isCommunityCommentId(commentId)) return fail("not_found", 404, "This comment is no longer available.");
+        const body = await jsonBody<{ reason?: unknown }>(req);
+        if (!isCommunityReportReason(body?.reason)) return fail("invalid_input", 400, "Choose a valid reason for the report.");
+        const comment = await env.DB.prepare("SELECT id FROM community_comments WHERE id=? AND status='visible'").bind(commentId).first<{ id: string }>();
+        if (!comment) return fail("not_found", 404, "This comment is no longer available.");
+        const ip = req.headers.get("cf-connecting-ip") ?? "local-development";
+        if (!await communityRateAllowed(env, ip, "report")) return fail("community_rate_limited", 429, "You have submitted a few reports recently. Please try again later.");
+        const reporterHash = await hmac(`community-report:${ip}`, env.SESSION_SECRET);
+        const result = await env.DB.prepare("INSERT OR IGNORE INTO community_comment_reports(id,comment_id,reporter_hash,reason) VALUES(?,?,?,?)").bind(uuid(), commentId, reporterHash, body.reason).run();
+        return ok({ reported: result.meta.changes > 0, alreadyReported: result.meta.changes === 0 }, result.meta.changes > 0 ? 201 : 200);
       }
 
       const publicMatch = url.pathname.match(/^\/api\/calendars\/([a-f0-9]+)$/);

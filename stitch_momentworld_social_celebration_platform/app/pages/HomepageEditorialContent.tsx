@@ -1,5 +1,6 @@
 import { CALENDAR_THEMES } from "../config/calendar-themes";
 import { useEffect, useState, type CSSProperties } from "react";
+import { QuestionsIdeasSection } from "../components/community/QuestionsIdeasSection";
 
 export const HOME_FAQS = [
   { question: "Is WishSpark free?", answer: "Yes. Creating a calendar and inviting people to participate are free. There is no paid plan or checkout in the current product. You can choose a visual theme, set the first reveal date, and share the calendar link without entering payment details." },
@@ -47,6 +48,7 @@ const HOME_SECTION_LINKS = [
   { id: "who-its-for", label: "Who it’s for" },
   { id: "wish-ideas", label: "Wish ideas" },
   { id: "faq", label: "FAQ" },
+  { id: "questions-ideas", label: "Questions & Ideas" },
 ] as const;
 
 export function HomepageEditorialContent() {
@@ -127,6 +129,8 @@ export function HomepageEditorialContent() {
       <section className="homepage-final-cta" aria-labelledby="final-cta-title">
         <p className="mw-eyebrow">MAKE ROOM FOR A LITTLE MAGIC</p><h2 id="final-cta-title">Make This New Year More Meaningful</h2><p>Create a free calendar, share the link, and let the wishes arrive one door at a time.</p><a className="mw-button mw-button--gold" href="#create-form-title">Create Your Free Calendar <span aria-hidden="true">→</span></a>
       </section>
+
+      <QuestionsIdeasSection />
 
       <footer className="homepage-footer">
         <a className="brand-mark" href="#root"><span className="brand-mark__star" aria-hidden="true">✦</span><span>WishSpark</span></a>
