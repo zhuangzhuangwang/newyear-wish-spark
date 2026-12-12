@@ -12,6 +12,7 @@ test("homepage response contains the real, visible product content and matching 
   expect(html).toContain("Choose Your New Year Calendar Theme");
   expect(html).toContain("New Year Wishes and Ideas to Share");
   expect(html).toContain("Frequently Asked Questions");
+  expect(html).toContain("Questions &amp; Ideas");
   expect(html).toContain('href="#create-form-title"');
   expect((html.match(/<h1\b/g) ?? []).length).toBe(1);
 
@@ -59,7 +60,7 @@ test("homepage core-section anchors stay visible and follow the current section"
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Homepage sections" });
   const themesLink = nav.getByRole("link", { name: "Themes" });
-  await expect(nav.getByRole("link")).toHaveCount(7);
+  await expect(nav.getByRole("link")).toHaveCount(8);
   expect(await nav.evaluate(element => getComputedStyle(element).position)).toBe("sticky");
   await themesLink.click();
   await expect(page).toHaveURL(/#themes$/);
@@ -77,6 +78,10 @@ test("homepage core-section anchors stay visible and follow the current section"
   await expect(nav).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "e2e/artifacts/seo-homepage/homepage-anchor-mobile.png", animations: "disabled" });
+  const communityLink = nav.getByRole("link", { name: "Questions & Ideas" });
+  await communityLink.click();
+  await expect(page).toHaveURL(/#questions-ideas$/);
+  await expect(communityLink).toHaveAttribute("aria-current", "location");
 });
 
 test("homepage hydrates without errors and stays responsive from small phone to desktop", async ({ page }) => {

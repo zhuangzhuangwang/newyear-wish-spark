@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 
@@ -241,8 +242,96 @@ async function main() {
   assert.equal(partyResponse.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
   assert.equal(partyResponse.headers.get("cache-control"), "private, no-store");
   assert.ok(!partyHtml.includes("Growth pipeline secret"));
+
+  const communityIp = () => `2001:db8::${crypto.randomUUID()}`;
+  const postCommunity = (body, ip = communityIp(), headers = {}) => call("/api/community/comments", {
+    method: "POST",
+    headers: { "cf-connecting-ip": ip, ...headers },
+    body: JSON.stringify(body),
+  });
+  const communityOriginDenied = await call("/api/community/comments", { method: "POST", headers: { origin: "https://attacker.example" }, body: JSON.stringify({ body: "bad origin" }) });
+  assert.equal(communityOriginDenied.status, 403);
+  const communityTypeDenied = await call("/api/community/comments", { method: "POST", headers: { "content-type": "text/plain" }, body: "not json" });
+  assert.equal(communityTypeDenied.status, 415);
+  const emptyCommunityBody = await postCommunity({ body: "   " });
+  assert.equal(emptyCommunityBody.status, 400);
+  const longCommunityBody = await postCommunity({ body: "x".repeat(501) });
+  assert.equal(longCommunityBody.status, 400);
+  const longCommunityName = await postCommunity({ displayName: "x".repeat(41), body: "too long name" });
+  assert.equal(longCommunityName.status, 400);
+  const honeypotText = `honeypot-${crypto.randomUUID()}`;
+  const honeypot = await postCommunity({ body: honeypotText, website: "https://bot.example" });
+  assert.equal(honeypot.status, 400);
+
+  const communityRootResponse = await postCommunity({ body: `public-root-${crypto.randomUUID()}` });
+  assert.equal(communityRootResponse.status, 201);
+  const communityRootEnvelope = await communityRootResponse.json();
+  const communityRoot = communityRootEnvelope.data.comment;
+  assert.equal(communityRoot.displayName, "Anonymous");
+  assert.ok(!JSON.stringify(communityRootEnvelope).includes("2001:db8::"));
+  assert.equal(communityRootResponse.headers.get("cache-control"), "no-store, private");
+  const namedCommunityRootResponse = await postCommunity({ displayName: "Ava", body: `named-root-${crypto.randomUUID()}` });
+  assert.equal(namedCommunityRootResponse.status, 201);
+  const namedCommunityRoot = (await namedCommunityRootResponse.json()).data.comment;
+  assert.equal(namedCommunityRoot.displayName, "Ava");
+  const communityReplyResponse = await postCommunity({ displayName: "Sam", body: `reply-${crypto.randomUUID()}`, parentId: communityRoot.id });
+  assert.equal(communityReplyResponse.status, 201);
+  const communityReply = (await communityReplyResponse.json()).data.comment;
+  assert.equal(communityReply.parentId, communityRoot.id);
+  assert.equal((await postCommunity({ body: "reply to missing", parentId: crypto.randomUUID() })).status, 404);
+  assert.equal((await postCommunity({ body: "nested reply", parentId: communityReply.id })).status, 400);
+
+  const reportIp = communityIp();
+  const reportPath = `/api/community/comments/${communityRoot.id}/report`;
+  const reportOnce = await call(reportPath, { method: "POST", headers: { "cf-connecting-ip": reportIp }, body: JSON.stringify({ reason: "spam" }) });
+  assert.equal(reportOnce.status, 201);
+  assert.equal((await reportOnce.json()).data.reported, true);
+  const reportTwice = await call(reportPath, { method: "POST", headers: { "cf-connecting-ip": reportIp }, body: JSON.stringify({ reason: "other" }) });
+  assert.equal(reportTwice.status, 200);
+  assert.equal((await reportTwice.json()).data.alreadyReported, true);
+  assert.equal((await call(reportPath, { method: "POST", body: JSON.stringify({ reason: "fake-reason" }) })).status, 400);
+  assert.equal((await call(`/api/community/comments/${crypto.randomUUID()}/report`, { method: "POST", body: JSON.stringify({ reason: "spam" }) })).status, 404);
+
+  const reportTargets = [];
+  for (let index = 0; index < 11; index += 1) {
+    const targetResponse = await postCommunity({ body: `report-limit-target-${index}-${crypto.randomUUID()}` });
+    assert.equal(targetResponse.status, 201);
+    reportTargets.push((await targetResponse.json()).data.comment.id);
+  }
+  const hourlyReportIp = communityIp();
+  for (const targetId of reportTargets.slice(0, 10)) {
+    const response = await call(`/api/community/comments/${targetId}/report`, { method: "POST", headers: { "cf-connecting-ip": hourlyReportIp }, body: JSON.stringify({ reason: "spam" }) });
+    assert.equal(response.status, 201);
+  }
+  const eleventhReport = await call(`/api/community/comments/${reportTargets[10]}/report`, { method: "POST", headers: { "cf-connecting-ip": hourlyReportIp }, body: JSON.stringify({ reason: "spam" }) });
+  assert.equal(eleventhReport.status, 429);
+
+  const commentLimitIp = communityIp();
+  for (let index = 0; index < 5; index += 1) assert.equal((await postCommunity({ body: `comment-limit-${index}-${crypto.randomUUID()}` }, commentLimitIp)).status, 201);
+  assert.equal((await postCommunity({ body: `comment-limit-exceeded-${crypto.randomUUID()}` }, commentLimitIp)).status, 429);
+
+  const firstCommunityPageResponse = await call("/api/community/comments?limit=10");
+  assert.equal(firstCommunityPageResponse.status, 200);
+  assert.equal(firstCommunityPageResponse.headers.get("cache-control"), "no-store, private");
+  const firstCommunityPage = (await firstCommunityPageResponse.json()).data;
+  assert.equal(firstCommunityPage.comments.length, 10);
+  assert.ok(firstCommunityPage.nextCursor);
+  const secondCommunityPage = (await (await call(`/api/community/comments?limit=10&cursor=${encodeURIComponent(firstCommunityPage.nextCursor)}`)).json()).data;
+  const pagedIds = [...firstCommunityPage.comments, ...secondCommunityPage.comments].map(comment => comment.id);
+  assert.equal(new Set(pagedIds).size, pagedIds.length, "keyset pagination must not repeat a comment across pages");
+  assert.equal((await call("/api/community/comments?limit=11")).status, 400);
+  assert.equal((await call("/api/community/comments?cursor=invalid-cursor")).status, 400);
+
+  execFileSync("npx", ["wrangler", "d1", "execute", "momentworld", "--local", "--command", `UPDATE community_comments SET status='hidden' WHERE id='${communityRoot.id}'`], { stdio: "ignore" });
+  const pageAfterHide = (await (await call("/api/community/comments?limit=10")).json()).data;
+  assert.ok(!JSON.stringify(pageAfterHide).includes(communityRoot.body));
+  assert.ok(!pageAfterHide.comments.some(comment => comment.id === communityRoot.id));
+  assert.equal((await postCommunity({ body: "reply to hidden", parentId: communityRoot.id })).status, 404);
+  assert.equal((await call(`/api/community/comments/${communityRoot.id}/report`, { method: "POST", body: JSON.stringify({ reason: "spam" }) })).status, 404);
+  assert.ok(!JSON.stringify(pageAfterHide).includes("reporter_hash"));
+
   const ogAsset = await call("/assets/og/midnight-gold-fireworks.jpg");
   assert.equal(ogAsset.status, 200);
-  console.log("Real local D1 integration passed: core security and quota regressions; health/body-cap; growth event actor/channel validation and duplicate result; visitor/wish/reveal pipeline; valid, missing, forged, cross-calendar, malformed and nonexistent referral attribution; owner analytics; dynamic private OG metadata and theme image.");
+  console.log("Real local D1 integration passed: existing calendar security and quota regressions; public community validation, anonymous and named comments, one-level replies, stable cursor pages, duplicate/private reports, hourly/daily rate limits, honeypot, Origin/content-type checks, and hidden-content isolation; growth and reveal pipelines.");
 }
 try { await main(); } finally { server.kill("SIGTERM"); }
