@@ -244,7 +244,8 @@ export function CreateCalendarPage({ initialDate }: { initialDate?: string }) {
   } as CSSProperties;
   const decorationAnchors = [[5, 14], [94, 13], [3, 48], [96, 47], [8, 82], [90, 84], [43, 9], [62, 91]] as const;
 
-  return <AppShell compact hideFooter><main className="create-experience" data-theme={draft.themeId} style={createStyle}>
+  return <AppShell compact hideFooter><main className="homepage-main">
+    <section className="create-experience" data-theme={draft.themeId} style={createStyle} aria-labelledby="homepage-title">
     <div className="create-experience__decorations" aria-hidden="true">{selectedTheme.ornaments?.map((ornament, index) => {
       const [x, y] = decorationAnchors[index % decorationAnchors.length]!;
       const size = 22 + (index % 3) * 10;
@@ -252,7 +253,7 @@ export function CreateCalendarPage({ initialDate }: { initialDate?: string }) {
     })}</div>
     <div className="create-experience__heading">
       <p className="mw-eyebrow">MAKE A LITTLE ROOM FOR MAGIC</p>
-      <h1>A Free Online New Year Wishes Calendar</h1>
+      <h1 id="homepage-title">A Free Online New Year Wishes Calendar</h1>
       <p>Create your own 12-door New Year calendar, invite the people you love, and reveal heartfelt wishes together.</p>
     </div>
     <div className="create-experience__layout">
@@ -313,5 +314,7 @@ export function CreateCalendarPage({ initialDate }: { initialDate?: string }) {
 
       <CalendarLivePreview title={draft.title} themeId={draft.themeId} startDate={draft.startDate} timezone={draft.timezone} />
     </div>
-  </main><HomepageEditorialContent /></AppShell>;
+    </section>
+    <HomepageEditorialContent />
+  </main></AppShell>;
 }

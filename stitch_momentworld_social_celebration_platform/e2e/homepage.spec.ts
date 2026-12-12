@@ -35,7 +35,7 @@ test("the Worker serves crawlable homepage HTML and noindex headers for private 
   const home = await request.get("/");
   const html = await home.text();
   expect(home.status()).toBe(200);
-  expect(html).toContain("<h1>A Free Online New Year Wishes Calendar</h1>");
+  expect(html).toMatch(/<h1\b[^>]*>A Free Online New Year Wishes Calendar<\/h1>/);
   expect(html).toContain('rel="canonical" href="https://newyear.wishspark.party/"');
   expect(html).toContain('property="og:title"');
   expect(html).toContain('name="twitter:card"');

@@ -18,6 +18,24 @@ test("homepage response contains the real, visible product content and matching 
   expect(html).toContain('rel="icon" href="/favicon.svg"');
   expect((html.match(/<h1\b/g) ?? []).length).toBe(1);
 
+  const mainMarkup = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
+  expect(mainMarkup).toBeTruthy();
+  expect((html.match(/<main\b/g) ?? [])).toHaveLength(1);
+  expect(mainMarkup).toContain("What Is WishSpark?");
+  expect(mainMarkup).toContain("How Does WishSpark Work?");
+  expect(mainMarkup).toContain("Explore New Year Calendar Themes");
+  const mainHeadings = [...mainMarkup!.matchAll(/<h2\b/g)];
+  expect(mainHeadings.length).toBeGreaterThanOrEqual(8);
+  const mainWords = mainMarkup!
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;/g, " ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  expect(mainWords).toBeGreaterThanOrEqual(400);
+
   const webGraph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "null") as { "@graph": Array<{ "@type": string }> };
   expect(webGraph["@graph"].map(entity => entity["@type"])).toEqual(["Organization", "WebSite", "WebApplication", "WebPage"]);
 
