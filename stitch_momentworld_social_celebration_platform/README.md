@@ -30,7 +30,7 @@ Local Turnstile verification is bypassed only when `APP_ENV=development` and no 
 
 Create separate D1 databases for staging and production. Copy each D1 id into the matching `[[d1_databases]]` binding/environment in `wrangler.toml` and configure the real domains. Set `SESSION_SECRET` and, when Turnstile is enabled, `TURNSTILE_SECRET` separately with `wrangler secret put` for each environment. Inject `VITE_TURNSTILE_SITE_KEY` into each Vite build; it is public, while the verification secret remains a Worker secret. R2 should be configured only with a separately reviewed media-upload feature.
 
-Apply migrations: `npm run db:staging` and `npm run db:production`. Deploy with `npm run deploy:staging`; after smoke review, deploy with `npm run deploy:production`.
+Apply migrations: `npm run db:staging` and `npm run db:production`. Deploy with `npm run deploy:staging`; after smoke review, deploy with `npm run deploy:production`. The production build injects the public GTM container `GTM-KG82XXHZ`; local builds and CI omit analytics. The container is loaded only on the public homepage URL without query or fragment data, so private calendar routes and referral query parameters are not sent to GTM. A Google tag/GA4 configuration must be published in that GTM container for Analytics reports to receive events.
 
 ## API
 
@@ -47,4 +47,4 @@ Guest cookies identify a browser session, not a verified person. A visitor can e
 
 Migration `0002_guest_expiry_and_rate_limit.sql` adds 90-day guest expiry and a per-IP/calendar creation throttle. Integration tests use Wrangler local D1 and do not target remote environments.
 
-This delivery does not upload or fabricate theme assets. Payment, owner credential recovery, deletion/moderation, analytics, and R2 media upload remain unimplemented.
+This delivery does not upload or fabricate theme assets. Payment, owner credential recovery, deletion/moderation, and R2 media upload remain unimplemented. Product growth analytics are first-party D1 aggregates; Google Analytics is handled separately through the production GTM container.
