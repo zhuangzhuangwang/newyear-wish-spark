@@ -7,9 +7,10 @@ import { createServer } from "vite";
 const vite = await createServer({ configFile: "vite.config.ts", server: { middlewareMode: true }, appType: "custom" });
 
 try {
-  const [{ AppRoutes }, { HOME_FAQS }] = await Promise.all([
+  const [{ AppRoutes }, { HOME_FAQS }, { createGoogleTagManagerSnippet }] = await Promise.all([
     vite.ssrLoadModule("/app/App.tsx"),
     vite.ssrLoadModule("/app/pages/HomepageEditorialContent.tsx"),
+    vite.ssrLoadModule("/scripts/gtm-snippet.ts"),
   ]);
   const initialDate = new Date().toISOString().slice(0, 10);
   const appHtml = renderToString(createElement(StrictMode, null,
@@ -31,6 +32,8 @@ try {
   };
   const faqScript = `<script type="application/ld+json" id="homepage-faq-jsonld">${JSON.stringify(faqJsonLd).replaceAll("<", "\\u003c")}</script>`;
   html = html.replace("</head>", `${faqScript}\n  </head>`);
+  const gtmScript = createGoogleTagManagerSnippet(process.env.VITE_GTM_ID);
+  if (gtmScript) html = html.replace("</head>", `${gtmScript}\n  </head>`);
   await writeFile(indexPath, html);
   console.log(`Prerendered the WishSpark homepage and ${HOME_FAQS.length} visible FAQs.`);
 } finally {

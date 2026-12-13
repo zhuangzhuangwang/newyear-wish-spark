@@ -16,6 +16,8 @@ test("homepage response contains the real, visible product content and matching 
   expect(html).toContain('href="#create-form-title"');
   expect(html).toContain("<title>WishSpark — Free Online New Year Wishes Calendar</title>");
   expect(html).toContain('rel="icon" href="/favicon.svg"');
+  expect(html).not.toContain("GTM-KG82XXHZ");
+  expect(html).not.toContain("googletagmanager.com/gtm.js");
   expect((html.match(/<h1\b/g) ?? []).length).toBe(1);
 
   const mainMarkup = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];

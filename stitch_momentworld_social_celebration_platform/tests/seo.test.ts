@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HOME_CONTENT_WORD_COUNTS, HOME_FAQS } from "../app/pages/HomepageEditorialContent";
+import { createGoogleTagManagerSnippet } from "../scripts/gtm-snippet";
 import worker from "../workers/app";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -9,6 +10,16 @@ const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), 
 const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
 
 describe("WishSpark crawl metadata", () => {
+  it("builds the production GTM snippet only for a valid container and public root URL", () => {
+    expect(createGoogleTagManagerSnippet(undefined)).toBeNull();
+    expect(() => createGoogleTagManagerSnippet("G-INVALID")).toThrow("VITE_GTM_ID must be a valid Google Tag Manager container ID.");
+    const snippet = createGoogleTagManagerSnippet("GTM-KG82XXHZ");
+    expect(snippet).toContain("GTM-KG82XXHZ");
+    expect(snippet).toContain("www.googletagmanager.com/gtm.js");
+    expect(snippet).toContain("event:'gtm.js'");
+    expect(snippet).toContain("w.location.pathname!=='/'||w.location.search||w.location.hash");
+  });
+
   it("provides the canonical homepage metadata and meaningful crawlable copy", () => {
     expect(html).toContain("<title>WishSpark — Free Online New Year Wishes Calendar</title>");
     expect(html).toContain("Create a free online New Year wishes calendar with 12 surprise doors. Invite friends and family to leave heartfelt wishes and reveal them together.");
